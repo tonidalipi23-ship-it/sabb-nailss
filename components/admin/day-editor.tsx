@@ -80,7 +80,6 @@ export function DayEditor({
           <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} transition={{ duration: 0.25 }} className="overflow-hidden">
             <form action={action} className="border-t border-nude px-4 pt-4 pb-5">
               <input type="hidden" name={kind === 'day' ? 'day' : 'weekday'} value={id} />
-              <input type="hidden" name="mode" value={mode} />
 
               <div className="grid grid-cols-2 gap-1 rounded-full bg-voile p-1" role="radiogroup" aria-label="Ce jour-là">
                 {(['ouvert', 'ferme'] as const).map((m) => (
@@ -139,17 +138,9 @@ export function DayEditor({
               )}
 
               <div className="mt-5 flex flex-wrap items-center gap-2">
-                <SaveButton />
+                <SaveButton mode={mode} />
                 {kind === 'day' && status.custom && (
-                  <button
-                    type="submit"
-                    onClick={(e) => {
-                      const form = e.currentTarget.form
-                      const input = form?.querySelector<HTMLInputElement>('input[name=mode]')
-                      if (input) input.value = 'habituel'
-                    }}
-                    className="rounded-full px-4 py-3 text-sm text-brume underline-offset-4 hover:underline"
-                  >
+                  <button type="submit" name="mode" value="habituel" className="rounded-full px-4 py-3 text-sm text-brume underline-offset-4 hover:underline">
                     Remettre comme d’habitude
                   </button>
                 )}
@@ -170,10 +161,10 @@ export function DayEditor({
   )
 }
 
-function SaveButton() {
+function SaveButton({ mode }: { mode: string }) {
   const { pending } = useFormStatus()
   return (
-    <button type="submit" disabled={pending} className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-laque px-6 py-3 font-semibold text-lait transition hover:bg-cerise disabled:opacity-60 sm:flex-none">
+    <button type="submit" name="mode" value={mode} disabled={pending} className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-laque px-6 py-3 font-semibold text-lait transition hover:bg-cerise disabled:opacity-60 sm:flex-none">
       {pending && <LoaderCircle className="size-4 animate-spin" />} Enregistrer
     </button>
   )

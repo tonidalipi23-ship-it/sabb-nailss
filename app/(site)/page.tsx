@@ -104,8 +104,11 @@ export default async function HomePage() {
         {heroImage && (
           <div className="relative mx-auto w-full max-w-md md:col-span-6 md:max-w-none md:pl-10">
             <div aria-hidden className="absolute -top-6 -right-4 h-[85%] w-[75%] rounded-t-full bg-rose/60 md:-right-2" />
-            <div className="relative aspect-[3/4] w-[78%] overflow-hidden rounded-t-full rounded-b-[1.75rem] bg-voile shadow-[0_40px_70px_-40px_rgb(69_51_44/0.6)]">
-              <Image src={heroImage} alt={`Pose réalisée par ${s.brand_name}`} fill priority sizes="(min-width: 768px) 38vw, 78vw" quality={85} className="object-cover" style={{ objectPosition: 'center 55%' }} />
+            {/* Deux niveaux : le cadre arrondit le bas, l'arche arrondit le haut. */}
+            <div className="relative aspect-[3/4] w-[78%] overflow-hidden rounded-[1.75rem] shadow-[0_40px_70px_-40px_rgb(69_51_44/0.6)]">
+              <div className="absolute inset-0 overflow-hidden rounded-t-full bg-voile">
+                <Image src={heroImage} alt={`Pose réalisée par ${s.brand_name}`} fill priority sizes="(min-width: 768px) 38vw, 78vw" quality={85} className="object-cover" style={{ objectPosition: 'center 55%' }} />
+              </div>
             </div>
             {secondImage && (
               <div className="absolute right-0 bottom-[-8%] aspect-square w-[46%] overflow-hidden rounded-[1.5rem] border-[6px] border-lait bg-voile shadow-[0_30px_50px_-30px_rgb(69_51_44/0.7)]">
