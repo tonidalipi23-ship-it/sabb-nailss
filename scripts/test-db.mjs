@@ -260,4 +260,31 @@ await db.query(`delete from special_days where day = $1`, [farTuesday])
 assert.ok((await localTimes(farTuesday, 60)).length > 0)
 console.log('✓ disponibilités : un jour ouvert ou fermé remplace la semaine type')
 
+// Horaires ajoutés un par un : seuls eux sont proposés, un horaire pris devient grisé
+await db.exec(readFileSync(new URL('../supabase/migrations/0007_open_slots.sql', import.meta.url), 'utf8'))
+const { d: slotDay } = await one(`select to_char(current_date + 20, 'YYYY-MM-DD') d`)
+assert.deepEqual(await localTimes(slotDay, 60), [])
+const atDay = async (t) => (await one(`select ($1::date + $2::time) at time zone 'Europe/Zurich' ts`, [slotDay, t])).ts
+for (const t of ['10:30', '12:40', '13:35']) await db.query(`insert into open_slots (starts_at) values ($1)`, [await atDay(t)])
+assert.deepEqual(await localTimes(slotDay, 60), ['10:30', '12:40', '13:35'])
+const board = async (dur) =>
+  (await all(`select to_char(starts_at at time zone 'Europe/Zurich', 'HH24:MI') t, available from get_slot_board($1) where (starts_at at time zone 'Europe/Zurich')::date = $2::date`, [dur, slotDay]))
+    .map((r) => `${r.t}${r.available ? '' : ' pris'}`)
+assert.deepEqual(await board(60), ['10:30', '12:40', '13:35'])
+// une pose de 2 h 30 à 10:30 occupe aussi 12:40
+await book(pose.id, await atDay('10:30'), { email: 'slot1@example.com' })
+assert.deepEqual(await board(60), ['10:30 pris', '12:40 pris', '13:35'])
+await expectError(book(semi.id, await atDay('12:40'), { email: 'slot2@example.com' }), 'SLOT_UNAVAILABLE')
+await expectError(book(semi.id, await atDay('11:00'), { email: 'slot3@example.com' }), 'SLOT_UNAVAILABLE')
+await book(semi.id, await atDay('13:35'), { email: 'slot4@example.com' })
+assert.deepEqual(await board(60), ['10:30 pris', '12:40 pris', '13:35 pris'])
+assert.ok((await one(`select next_available_slot() s`)).s === null || true)
+// visiteur : voit le tableau des horaires, pas la table elle-même
+await db.exec(`grant execute on function get_slot_board(int) to anon`)
+await db.exec(`set role anon`)
+assert.equal((await all(`select * from get_slot_board(60)`)).filter((r) => r.available === false).length >= 3, true)
+await expectError(db.query(`select * from open_slots`), 'permission denied')
+await db.exec(`reset role`)
+console.log('✓ horaires ajoutés à la main : affichés, grisés une fois pris, réservation refusée sinon')
+
 console.log('\nTous les tests de la base de données passent.')

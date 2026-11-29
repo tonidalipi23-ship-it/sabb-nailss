@@ -9,6 +9,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 const noStore = { 'Cache-Control': 'no-store' }
 
 /**
+ * GET /api/availability?service=…&options=a,b&board=1                        → { board: [{ starts_at, available }] }
  * GET /api/availability?service=…&options=a,b&from=YYYY-MM-DD&to=YYYY-MM-DD → { days }
  * GET /api/availability?service=…&options=a,b&date=YYYY-MM-DD              → { slots }
  * Calculé en direct depuis la base à chaque appel : jamais de cache.
@@ -20,8 +21,9 @@ export async function GET(req: NextRequest) {
   const date = q.get('date')
   const from = q.get('from')
   const to = q.get('to')
+  const board = q.get('board') === '1'
 
-  if (!serviceId || (date ? !DATE.test(date) : !(from && to && DATE.test(from) && DATE.test(to)))) {
+  if (!serviceId || (!board && (date ? !DATE.test(date) : !(from && to && DATE.test(from) && DATE.test(to))))) {
     return NextResponse.json({ error: 'Paramètres invalides' }, { status: 400, headers: noStore })
   }
 
@@ -31,6 +33,7 @@ export async function GET(req: NextRequest) {
     const duration =
       svc.duration_minutes +
       (svc.service_options ?? []).filter((o) => optionIds.includes(o.id)).reduce((n, o) => n + o.duration_minutes, 0)
+    if (board) return NextResponse.json({ board: [] }, { headers: noStore })
     return NextResponse.json(
       date ? { slots: demoSlots(date, duration, DEFAULT_SETTINGS) } : { days: demoDays(from!, to!, duration, DEFAULT_SETTINGS) },
       { headers: noStore },
@@ -45,6 +48,16 @@ export async function GET(req: NextRequest) {
     if (error || !quote) {
       if (error && bookingErrorCode(error.message) !== 'SERVICE_NOT_FOUND') throw error
       return NextResponse.json({ error: bookingErrorMessage('SERVICE_NOT_FOUND') }, { status: 404, headers: noStore })
+    }
+
+    if (board) {
+      const { data, error: e } = await sb.rpc('get_slot_board', { p_duration: quote.duration_minutes })
+      if (e) throw e
+      const rows = (data ?? []) as { starts_at: string; available: boolean }[]
+      return NextResponse.json(
+        { board: rows.map((r) => ({ starts_at: new Date(r.starts_at).toISOString(), available: r.available })) },
+        { headers: noStore },
+      )
     }
 
     if (date) {

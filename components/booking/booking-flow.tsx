@@ -11,7 +11,6 @@ import type { Category, Service } from '@/lib/types'
 import { InspirationPicker } from './inspiration-picker'
 import { uploadInspirations } from '@/lib/inspiration'
 import { Visual } from '@/components/ui/visual'
-import { MonthCalendar, monthBounds, shiftMonth } from './month-calendar'
 
 export type BookingConfig = {
   currency: string
@@ -54,15 +53,10 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
   const subtotal = (service?.price_cents ?? 0) + chosenOptions.reduce((n, o) => n + o.price_cents, 0)
 
   // --- Étape 2 : date et heure ------------------------------------------------
-  const today = useMemo(() => toLocalDate(new Date(), tz), [tz])
-  const maxDate = addDays(today, config.maxAdvanceDays)
-  const [month, setMonth] = useState(today.slice(0, 7))
-  const [days, setDays] = useState<Set<string> | null>(null)
-  const [date, setDate] = useState<string | null>(null)
-  const [slots, setSlots] = useState<string[] | null>(null)
+  type BoardSlot = { starts_at: string; available: boolean }
+  const [board, setBoard] = useState<BoardSlot[] | null>(null)
   const [slot, setSlot] = useState<string | null>(null)
   const [slotError, setSlotError] = useState<string | null>(null)
-  const autoAdvance = useRef(0)
   const optionKey = optionIds.slice().sort().join(',')
 
   // --- Étape 3 : coordonnées -------------------------------------------------
@@ -104,73 +98,45 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
 
   // Toute modification de la prestation invalide le créneau et le code promo.
   useEffect(() => {
-    setDate(null)
     setSlot(null)
-    setSlots(null)
+    setBoard(null)
     setPromo(null)
-    autoAdvance.current = 0
   }, [serviceId, optionKey])
 
-  const loadDays = useCallback(async () => {
+  // Horaires posés par l'atelier : libres ou déjà pris (grisés).
+  const loadBoard = useCallback(async () => {
     if (!serviceId) return
-    setDays(null)
-    const { first, last } = monthBounds(month)
-    const from = first < today ? today : first
-    const to = last > maxDate ? maxDate : last
-    if (from > to) return setDays(new Set())
-    const res = await fetch(`/api/availability?service=${serviceId}&options=${optionKey}&from=${from}&to=${to}`, { cache: 'no-store' }).catch(() => null)
+    const res = await fetch(`/api/availability?service=${serviceId}&options=${optionKey}&board=1`, { cache: 'no-store' }).catch(() => null)
     const body = await res?.json().catch(() => null)
     if (!res?.ok) {
-      setDays(new Set())
-      setSlotError(body?.error ?? 'Les disponibilités ne se chargent pas. Vérifiez votre connexion.')
-      return
+      setBoard([])
+      return setSlotError(body?.error ?? 'Les horaires ne se chargent pas. Vérifiez votre connexion.')
     }
-    const set = new Set<string>(body.days)
-    setDays(set)
     setSlotError(null)
-    // Premier affichage : on saute au premier jour libre (jusqu'à 2 mois plus loin).
-    if (set.size === 0 && autoAdvance.current < 2 && shiftMonth(month, 1) <= maxDate.slice(0, 7)) {
-      autoAdvance.current++
-      setMonth(shiftMonth(month, 1))
-    } else if (autoAdvance.current >= 0 && set.size > 0) {
-      autoAdvance.current = 99
-      setDate((d) => d ?? [...set].sort()[0])
-    }
-  }, [serviceId, optionKey, month, today, maxDate])
-
-  const loadSlots = useCallback(async () => {
-    if (!serviceId || !date) return
-    const res = await fetch(`/api/availability?service=${serviceId}&options=${optionKey}&date=${date}`, { cache: 'no-store' }).catch(() => null)
-    const body = await res?.json().catch(() => null)
-    if (!res?.ok) return setSlotError(body?.error ?? 'Les horaires ne se chargent pas.')
-    setSlots(body.slots)
-    setSlot((s) => (s && body.slots.includes(s) ? s : null))
-  }, [serviceId, optionKey, date])
+    setBoard(body.board as BoardSlot[])
+    setSlot((cur) => (cur && (body.board as BoardSlot[]).some((b) => b.starts_at === cur && b.available) ? cur : null))
+  }, [serviceId, optionKey])
 
   useEffect(() => {
-    if (step === 1) loadDays()
-  }, [step, loadDays])
+    if (step === 1) loadBoard()
+  }, [step, loadBoard])
 
+  // Horaires rafraîchis quand la cliente revient sur l'onglet.
   useEffect(() => {
-    setSlots(null)
-    loadSlots()
-  }, [loadSlots])
-
-  // Disponibilités rafraîchies quand la cliente revient sur l'onglet.
-  useEffect(() => {
-    const onFocus = () => step === 1 && loadSlots()
+    const onFocus = () => step === 1 && loadBoard()
     window.addEventListener('focus', onFocus)
     return () => window.removeEventListener('focus', onFocus)
-  }, [step, loadSlots])
+  }, [step, loadBoard])
 
-  const grouped = useMemo(() => {
-    const g: Record<string, string[]> = { Matin: [], 'Après-midi': [], 'Fin de journée': [] }
-    for (const s of slots ?? []) {
-      const h = Number(toLocalTime(s, tz).slice(0, 2))
-      g[h < 12 ? 'Matin' : h < 17 ? 'Après-midi' : 'Fin de journée'].push(s)
+  const byDay = useMemo(() => {
+    const g = new Map<string, BoardSlot[]>()
+    for (const b of board ?? []) {
+      const d = toLocalDate(b.starts_at, tz)
+      if (!g.has(d)) g.set(d, [])
+      g.get(d)!.push(b)
     }
-    return Object.entries(g).filter(([, list]) => list.length)
-  }, [slots, tz])
+    return [...g]
+  }, [board, tz])
 
   // --- Validation ---------------------------------------------------------------
   const contactErrors = {
@@ -261,8 +227,7 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
       setSlot(null)
       setStep(1)
       setSlotError(body.error)
-      loadSlots()
-      loadDays()
+      loadBoard()
       return
     }
     if (body?.code?.startsWith?.('PROMO')) {
@@ -459,73 +424,64 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
               <div>
                 <h2 className="display-md mb-1">Quand venez-vous ?</h2>
                 <p className="mb-7 text-sm text-brume">
-                  {service.name}, {formatDuration(duration)}. Seuls les horaires réellement libres sont proposés.
+                  {service.name}, {formatDuration(duration)}. Touchez un horaire libre.
                 </p>
                 {slotError && (
                   <p className="mb-6 flex gap-2 rounded-2xl bg-alerte/10 px-4 py-3 text-sm text-alerte" role="alert">
                     <CircleAlert className="mt-0.5 size-4 shrink-0" /> {slotError}
                   </p>
                 )}
-                <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-                  <div className="rounded-[1.75rem] bg-perle p-4 sm:p-6">
-                    <MonthCalendar
-                      month={month}
-                      today={today}
-                      maxDate={maxDate}
-                      available={days}
-                      selected={date}
-                      locale={config.locale}
-                      onSelect={(d) => {
-                        setDate(d)
-                        setSlot(null)
-                      }}
-                      onMonthChange={(m) => {
-                        autoAdvance.current = 99
-                        setMonth(m)
-                      }}
-                    />
-                    {days && days.size === 0 && (
-                      <p className="mt-4 text-center text-sm text-brume">Plus de place ce mois-ci : regardez le mois suivant.</p>
-                    )}
-                  </div>
-                  <div aria-live="polite">
-                    {!date && <p className="pt-2 text-brume">Choisissez un jour pour voir les horaires.</p>}
-                    {date && (
-                      <>
-                        <p className="mb-4 font-semibold">{capitalize(formatDate(`${date}T12:00:00Z`, 'UTC', 'day', config.locale))}</p>
-                        {slots === null && (
-                          <div className="grid grid-cols-3 gap-2">
-                            {Array.from({ length: 6 }, (_, i) => (
-                              <span key={i} className="h-12 animate-pulse rounded-2xl bg-voile" />
+                <div aria-live="polite">
+                  {board === null && (
+                    <div className="space-y-6">
+                      {Array.from({ length: 2 }, (_, i) => (
+                        <div key={i}>
+                          <span className="mb-3 block h-7 w-52 animate-pulse rounded-lg bg-voile" />
+                          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                            {Array.from({ length: 4 }, (_, j) => (
+                              <span key={j} className="h-14 animate-pulse rounded-2xl bg-voile" />
                             ))}
                           </div>
-                        )}
-                        {slots?.length === 0 && <p className="text-brume">Ce jour vient d’être complet. Choisissez une autre date.</p>}
-                        <div className="space-y-5">
-                          {grouped.map(([label, list]) => (
-                            <div key={label}>
-                              <p className="mb-2 text-sm text-brume">{label}</p>
-                              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-3 xl:grid-cols-4">
-                                {list.map((s) => (
-                                  <button
-                                    key={s}
-                                    type="button"
-                                    onClick={() => setSlot(s)}
-                                    aria-pressed={slot === s}
-                                    className={cn(
-                                      'h-12 rounded-2xl border text-[0.98rem] font-semibold tabular-nums transition duration-200',
-                                      slot === s ? 'border-laque bg-laque text-lait' : 'border-nude bg-perle hover:border-laque',
-                                    )}
-                                  >
-                                    {toLocalTime(s, tz)}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          ))}
                         </div>
-                      </>
-                    )}
+                      ))}
+                    </div>
+                  )}
+                  {board?.length === 0 && !slotError && (
+                    <p className="rounded-[1.5rem] bg-voile px-5 py-8 text-center text-encre/80">
+                      Aucun horaire disponible pour le moment. Revenez bientôt : de nouveaux horaires sont ajoutés régulièrement.
+                    </p>
+                  )}
+                  <div className="space-y-8">
+                    {byDay.map(([d, list]) => (
+                      <section key={d}>
+                        <h3 className="mb-3 font-display text-[1.45rem] leading-tight font-semibold text-laque">
+                          {capitalize(formatDate(`${d}T12:00:00Z`, 'UTC', 'day', config.locale))}
+                        </h3>
+                        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                          {list.map((b) => {
+                            const chosen = slot === b.starts_at
+                            return (
+                              <button
+                                key={b.starts_at}
+                                type="button"
+                                disabled={!b.available}
+                                onClick={() => setSlot(b.starts_at)}
+                                aria-pressed={chosen}
+                                aria-label={`${toLocalTime(b.starts_at, tz)}${b.available ? '' : ', déjà pris'}`}
+                                className={cn(
+                                  'flex h-14 flex-col items-center justify-center rounded-2xl border text-[1.05rem] font-semibold tabular-nums transition duration-200',
+                                  !b.available && 'cursor-not-allowed border-transparent bg-nude/40 text-brume/70',
+                                  b.available && (chosen ? 'border-laque bg-laque text-lait shadow-[0_10px_24px_-12px_rgb(69_51_44/0.7)]' : 'border-nude bg-perle hover:border-laque'),
+                                )}
+                              >
+                                {toLocalTime(b.starts_at, tz)}
+                                {!b.available && <span className="text-[0.68rem] font-medium">Pris</span>}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </section>
+                    ))}
                   </div>
                 </div>
               </div>

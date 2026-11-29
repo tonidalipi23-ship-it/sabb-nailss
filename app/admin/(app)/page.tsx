@@ -32,12 +32,12 @@ export default async function DashboardPage() {
       .gte('ends_at', new Date().toISOString())
       .lt('starts_at', zonedToUtc(addDays(horizon, 1), '00:00', tz).toISOString())
       .order('starts_at'),
-    supabase.rpc('get_available_days', { p_from: today, p_to: horizon, p_duration: 30 }),
+    supabase.rpc('get_slot_board', { p_duration: 30 }),
   ])
   const list = (upcoming ?? []) as unknown as Row[]
   const pending = list.filter((a) => a.status === 'pending')
   const confirmed = list.filter((a) => a.status === 'confirmed')
-  const openDays = ((bookable ?? []) as string[]).length
+  const openDays = ((bookable ?? []) as { available: boolean }[]).filter((b) => b.available).length
 
   const dayTitle = (d: string) => {
     if (d === today) return 'Aujourd’hui'
@@ -66,9 +66,9 @@ export default async function DashboardPage() {
           className={cn('rounded-[1.25rem] p-4 transition sm:p-5', openDays ? 'bg-rose/60 hover:bg-rose' : 'bg-alerte/10 ring-1 ring-alerte/30')}
         >
           <CalendarClock className={cn('size-6', openDays ? 'text-laque' : 'text-alerte')} />
-          <p className="mt-3 font-semibold">Mes dispos</p>
+          <p className="mt-3 font-semibold">Mes horaires</p>
           <p className={cn('text-sm', openDays ? 'text-encre/70' : 'font-medium text-alerte')}>
-            {openDays ? `${openDays} jour${openDays > 1 ? 's' : ''} réservable${openDays > 1 ? 's' : ''} sur 2 semaines` : 'Aucun jour ouvert : à remplir'}
+            {openDays ? `${openDays} horaire${openDays > 1 ? 's' : ''} libre${openDays > 1 ? 's' : ''}` : 'Aucun horaire libre : ajoutez-en'}
           </p>
         </Link>
         <Link href="/admin/agenda/nouveau" className="rounded-[1.25rem] bg-perle p-4 ring-1 ring-nude/80 transition hover:ring-laque/40 sm:p-5">

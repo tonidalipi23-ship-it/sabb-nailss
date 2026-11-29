@@ -10,7 +10,7 @@ import { getBrowserClient } from '@/lib/supabase/browser'
 const NAV = [
   { href: '/admin', label: 'Accueil', icon: House },
   { href: '/admin/agenda', label: 'Agenda', icon: CalendarDays },
-  { href: '/admin/disponibilites', label: 'Mes dispos', icon: CalendarClock },
+  { href: '/admin/disponibilites', label: 'Horaires', icon: CalendarClock },
   { href: '/admin/parametres', label: 'Réglages', icon: Settings },
 ]
 
