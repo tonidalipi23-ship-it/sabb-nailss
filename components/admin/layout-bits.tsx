@@ -44,3 +44,19 @@ export function Stat({ label, value, sub }: { label: string; value: React.ReactN
     </div>
   )
 }
+
+/** Section repliée : le titre seul, le contenu s'ouvre au toucher. */
+export function Collapsible({ title, description, children, id }: { title: string; description?: React.ReactNode; children: React.ReactNode; id?: string }) {
+  return (
+    <details id={id} className="group scroll-mt-24 rounded-2xl border border-nude/80 bg-perle">
+      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-4">
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">{title}</span>
+          {description && <span className="block text-sm text-brume">{description}</span>}
+        </span>
+        <span aria-hidden className="text-xl leading-none text-brume transition group-open:rotate-45">+</span>
+      </summary>
+      <div className="border-t border-nude px-4 pt-4 pb-5">{children}</div>
+    </details>
+  )
+}

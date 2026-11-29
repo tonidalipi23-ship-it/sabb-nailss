@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { ArrowUpRight } from 'lucide-react'
 import { InstagramIcon } from '@/components/ui/icons'
 import { Gallery } from '@/components/site/gallery'
 import { getCatalog, getGallery, getNextSlot, getSettings } from '@/lib/data'
@@ -39,6 +40,7 @@ export default async function HomePage() {
   const nextLabel = next ? capitalize(formatDate(next, s.timezone, 'full', s.locale)) : null
   const photos = gallery.filter((g) => g.image_url)
   const heroImage = s.hero_images?.[0] ?? photos[0]?.image_url ?? null
+  const secondImage = s.hero_images?.[1] ?? photos.find((p) => p.image_url !== heroImage)?.image_url ?? null
   const { sizes, rows, others } = priceGrid(services)
 
   // Suppléments (nail art, ongles cassés…) : options qui ne sont pas déjà une prestation.
@@ -77,56 +79,61 @@ export default async function HomePage() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
 
-      {/* Ouverture : une de ses poses en grand, et le bouton */}
-      <section className="px-3 pt-3 md:px-8 md:pt-6">
-        <div className="relative mx-auto aspect-[4/5] max-h-[78svh] w-full max-w-6xl overflow-hidden rounded-[1.75rem] bg-laque-deep sm:aspect-[16/10] md:aspect-[2/1] md:rounded-[2.25rem]">
-          {heroImage && (
-            <Image
-              src={heroImage}
-              alt={`Pose réalisée par ${s.brand_name}`}
-              fill
-              priority
-              sizes="(min-width: 1200px) 1150px, 100vw"
-              quality={85}
-              className="object-cover"
-              style={{ objectPosition: 'center 55%' }}
-            />
+      {/* Ouverture : titre, bouton, et ses poses en arche avec le sceau « Réserver » */}
+      <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pt-8 pb-14 md:grid-cols-12 md:gap-8 md:px-8 md:pt-16 md:pb-24">
+        <div className="md:col-span-6">
+          <p className="flex items-center gap-2 text-[0.95rem] text-brume">
+            <span aria-hidden className="text-or">✦</span> {s.brand_tagline}, sur rendez-vous
+          </p>
+          <h1 className="display-xl mt-4 max-w-[13ch] text-laque">{s.hero_title}</h1>
+          {s.hero_subtitle && <p className="lead mt-5 max-w-[34ch] text-encre/75">{s.hero_subtitle}</p>}
+          <Link href="/reserver" className="btn-laque mt-8 w-full px-9 py-4 text-base shadow-[0_18px_36px_-18px_rgb(69_51_44/0.7)] sm:w-auto">
+            Prendre rendez-vous
+          </Link>
+          {nextLabel && (
+            <p className="mt-4 flex items-center gap-2 text-[0.95rem] text-encre/75">
+              <span aria-hidden className="relative flex size-2.5">
+                <span className="absolute inset-0 animate-ping rounded-full bg-succes/50" />
+                <span className="relative size-2.5 rounded-full bg-succes" />
+              </span>
+              Prochain créneau : <strong className="font-semibold text-encre">{nextLabel}</strong>
+            </p>
           )}
-          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-encre/85 via-encre/25 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 p-6 text-lait sm:p-10 md:p-14">
-            <p className="text-[0.95rem] text-lait/80">{s.brand_tagline}, sur rendez-vous</p>
-            <h1 className="display-xl mt-2 max-w-[12ch]">{s.hero_title}</h1>
-            <Link href="/reserver" className="btn-lait mt-6 w-full px-8 py-4 text-base sm:w-auto">
-              Prendre rendez-vous
+        </div>
+
+        {heroImage && (
+          <div className="relative mx-auto w-full max-w-md md:col-span-6 md:max-w-none md:pl-10">
+            <div aria-hidden className="absolute -top-6 -right-4 h-[85%] w-[75%] rounded-t-full bg-rose/60 md:-right-2" />
+            <div className="relative aspect-[3/4] w-[78%] overflow-hidden rounded-t-full rounded-b-[1.75rem] bg-voile shadow-[0_40px_70px_-40px_rgb(69_51_44/0.6)]">
+              <Image src={heroImage} alt={`Pose réalisée par ${s.brand_name}`} fill priority sizes="(min-width: 768px) 38vw, 78vw" quality={85} className="object-cover" style={{ objectPosition: 'center 55%' }} />
+            </div>
+            {secondImage && (
+              <div className="absolute right-0 bottom-[-8%] aspect-square w-[46%] overflow-hidden rounded-[1.5rem] border-[6px] border-lait bg-voile shadow-[0_30px_50px_-30px_rgb(69_51_44/0.7)]">
+                <Image src={secondImage} alt={`Autre pose ${s.brand_name}`} fill sizes="(min-width: 768px) 22vw, 46vw" quality={80} className="object-cover" style={{ objectPosition: 'center 70%' }} />
+              </div>
+            )}
+            <Link
+              href="/reserver"
+              aria-label="Réserver en ligne"
+              className="absolute top-[52%] right-[30%] grid size-24 -translate-y-1/2 translate-x-1/2 place-items-center rounded-full bg-laque text-lait shadow-xl transition hover:scale-105 md:size-28"
+            >
+              <svg viewBox="0 0 100 100" className="spin-slow absolute inset-0 size-full" aria-hidden>
+                <defs>
+                  <path id="sceau" d="M50 50 m-37 0 a37 37 0 1 1 74 0 a37 37 0 1 1 -74 0" />
+                </defs>
+                <text className="fill-lait text-[9.6px] tracking-[0.18em]" style={{ fontFamily: 'var(--font-sans)', fontWeight: 600 }}>
+                  <textPath href="#sceau">RÉSERVER EN LIGNE ✦ {s.brand_name.toUpperCase()} ✦</textPath>
+                </text>
+              </svg>
+              <ArrowUpRight className="size-6" />
             </Link>
           </div>
-        </div>
-        {nextLabel && (
-          <p className="mx-auto mt-4 flex max-w-6xl items-center justify-center gap-2 px-2 text-center text-[0.95rem] text-encre/80">
-            <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-succes" />
-            <span>
-              Prochain créneau libre : <strong className="font-semibold text-encre">{nextLabel}</strong>
-            </span>
-          </p>
         )}
       </section>
 
-      {/* À savoir, en gros */}
-      <section id="infos" className="mx-auto max-w-6xl scroll-mt-24 px-5 pt-14 md:px-8 md:pt-20">
-        <h2 className="display-md text-laque">À savoir avant de réserver</h2>
-        <ul className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-          {keyRules.map((r) => (
-            <li key={r.big} className={cn('rounded-[1.25rem] p-4 sm:p-5', r.strong ? 'bg-laque text-lait' : 'bg-perle ring-1 ring-nude/80')}>
-              <p className={cn('font-display text-[1.75rem] leading-none font-semibold sm:text-[2.1rem]', !r.strong && 'text-laque')}>{r.big}</p>
-              <p className={cn('mt-2 text-[0.92rem] leading-snug', r.strong ? 'text-lait/85' : 'text-encre/75')}>{r.small}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
       {/* Tarifs */}
-      <section id="tarifs" className="mx-auto max-w-6xl scroll-mt-24 px-5 pt-16 md:px-8 md:pt-24">
-        <div className="relative mx-auto max-w-3xl rounded-[1.5rem] bg-perle px-4 pt-12 pb-7 shadow-[0_28px_60px_-42px_rgb(78_69_57/0.55)] ring-1 ring-nude/80 sm:px-10">
+      <section id="tarifs" className="mx-auto max-w-6xl scroll-mt-24 px-5 pt-14 md:px-8 md:pt-20">
+        <div className="relative mx-auto max-w-3xl rounded-[1.5rem] bg-perle px-4 pt-12 pb-7 shadow-[0_28px_60px_-42px_rgb(69_51_44/0.55)] ring-1 ring-nude/80 sm:px-10">
           <span aria-hidden className="vichy absolute -top-3.5 left-1/2 h-7 w-36 -translate-x-1/2 -rotate-2 rounded-[2px] shadow-sm" />
           <h2 className="display-lg text-center text-laque">Tarifs</h2>
 
@@ -211,6 +218,19 @@ export default async function HomePage() {
             Choisir ma prestation
           </Link>
         </div>
+      </section>
+
+      {/* À savoir, en gros */}
+      <section id="infos" className="mx-auto max-w-6xl scroll-mt-24 px-5 pt-16 md:px-8 md:pt-24">
+        <h2 className="display-lg text-laque">À savoir</h2>
+        <ul className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+          {keyRules.map((r) => (
+            <li key={r.big} className={cn('rounded-[1.25rem] p-4 sm:p-5', r.strong ? 'bg-laque text-lait' : 'bg-voile')}>
+              <p className={cn('font-display text-[1.75rem] leading-none font-semibold sm:text-[2.1rem]', !r.strong && 'text-laque')}>{r.big}</p>
+              <p className={cn('mt-2 text-[0.92rem] leading-snug', r.strong ? 'text-lait/85' : 'text-encre/75')}>{r.small}</p>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* Réalisations */}

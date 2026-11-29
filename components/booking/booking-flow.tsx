@@ -360,7 +360,7 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                         key={s.id}
                         className={cn(
                           'rounded-[1.5rem] border bg-perle transition duration-300',
-                          selected ? 'border-laque shadow-[0_14px_36px_-18px_rgb(78_69_57/0.5)]' : 'border-transparent hover:border-nude',
+                          selected ? 'border-laque shadow-[0_14px_36px_-18px_rgb(69_51_44/0.5)]' : 'border-transparent hover:border-nude',
                         )}
                       >
                         <button

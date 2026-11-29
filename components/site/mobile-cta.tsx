@@ -28,7 +28,7 @@ export function MobileCta() {
           exit={{ y: 90 }}
           transition={{ type: 'spring', damping: 26, stiffness: 260 }}
         >
-          <Link href="/reserver" className="btn-laque w-full py-4 text-base shadow-[0_12px_32px_-8px_rgb(78_69_57/0.55)]">
+          <Link href="/reserver" className="btn-laque w-full py-4 text-base shadow-[0_12px_32px_-8px_rgb(69_51_44/0.55)]">
             Prendre rendez-vous
           </Link>
         </motion.div>

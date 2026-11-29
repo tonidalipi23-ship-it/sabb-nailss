@@ -240,4 +240,24 @@ await db.exec(`reset role`)
 await db.exec(`reset test.uid`)
 console.log('✓ inspiration : 3 photos max, rendez-vous à venir uniquement, visibles par l’admin seule')
 
+// Disponibilités jour par jour : ouvrir un lundi (fermé d'habitude), fermer un mardi
+await db.exec(readFileSync(new URL('../supabase/migrations/0006_special_days.sql', import.meta.url), 'utf8'))
+const { d: farMonday } = await one(`select to_char($1::date - 1, 'YYYY-MM-DD') d`, [farTuesday])
+assert.deepEqual(await localTimes(farMonday, 60), [])
+await db.query(`insert into special_days (day, start_time, end_time) values ($1, '14:00', '17:00')`, [farMonday])
+assert.deepEqual(await localTimes(farMonday, 60), ['14:00', '14:30', '15:00', '15:30', '16:00'])
+const tueBefore = await localTimes(farTuesday, 60)
+assert.ok(tueBefore.length > 0)
+await db.query(`insert into special_days (day) values ($1)`, [farTuesday])
+assert.deepEqual(await localTimes(farTuesday, 60), [])
+// réservation possible sur le lundi ouvert exceptionnellement
+const monSlot = (await one(`select ($1::date + time '14:00') at time zone 'Europe/Zurich' ts`, [farMonday])).ts
+const monAppt = await book(semi.id, monSlot, { email: 'lundi@example.com' })
+assert.equal(monAppt.status, 'confirmed')
+await expectError(book(semi.id, (await one(`select ($1::date + time '10:00') at time zone 'Europe/Zurich' ts`, [farTuesday])).ts, { email: 'mardi@example.com' }), 'SLOT_UNAVAILABLE')
+// retour à la semaine type
+await db.query(`delete from special_days where day = $1`, [farTuesday])
+assert.ok((await localTimes(farTuesday, 60)).length > 0)
+console.log('✓ disponibilités : un jour ouvert ou fermé remplace la semaine type')
+
 console.log('\nTous les tests de la base de données passent.')

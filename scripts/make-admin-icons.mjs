@@ -7,9 +7,9 @@ const shine = '<ellipse cx="25" cy="24" rx="4" ry="7" fill="#fff" opacity=".7"/>
 
 // Fond plein (le téléphone arrondit lui-même les coins) ; l'ongle reste dans la zone sûre des icônes « maskable ».
 const appIcon = (scale) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" fill="#4e4539"/>
+  <rect width="64" height="64" fill="#45332c"/>
   <g transform="translate(32 32.5) scale(${scale}) translate(-32 -32.5)">
-    <path d="${nail}" fill="#f7f6f2"/>${shine}
+    <path d="${nail}" fill="#efcfc6"/>${shine}
   </g>
 </svg>`
 

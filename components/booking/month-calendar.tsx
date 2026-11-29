@@ -97,7 +97,7 @@ export function MonthCalendar({ month, today, maxDate, available, selected, onSe
                 aria-label={`${WEEK_FULL[(weekdayOf(d) + 6) % 7]} ${day}${isOpen ? ', disponible' : ', complet ou fermé'}`}
                 className={cn(
                   'relative grid size-11 place-items-center rounded-full text-[0.98rem] tabular-nums transition duration-200 sm:size-12',
-                  isSelected && 'bg-laque font-semibold text-lait shadow-[0_8px_20px_-8px_rgb(78_69_57/0.7)]',
+                  isSelected && 'bg-laque font-semibold text-lait shadow-[0_8px_20px_-8px_rgb(69_51_44/0.7)]',
                   !isSelected && isOpen && 'font-semibold text-encre hover:bg-voile',
                   !isOpen && 'text-encre/25',
                   loading && 'animate-pulse',

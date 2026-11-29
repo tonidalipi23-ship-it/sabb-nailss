@@ -1,21 +1,24 @@
 @import 'tailwindcss';
 
 /* -------------------------------------------------------------------
-   Identité Sabb_nailss : papier crème, encre brune du logo,
-   ruban vichy comme sur ses stories de tarifs.
-   (Les noms des couleurs sont historiques : « laque » = brun du logo.)
+   Identité Sabb_nailss : crème rosé, cacao (le brun de son logo, réchauffé),
+   rose poudré et touches dorées comme sur ses poses.
+   (Les noms des couleurs sont historiques : « laque » = cacao.)
    ------------------------------------------------------------------- */
 @theme {
-  --color-laque: #4e4539;
-  --color-laque-deep: #2b241e;
-  --color-cerise: #7d6a55;
-  --color-lait: #f7f6f2;
-  --color-perle: #fdfcf9;
-  --color-nude: #e3dcd2;
-  --color-voile: #eee8df;
-  --color-encre: #2b241e;
-  --color-brume: #6f6458;
-  --color-vichy: #b48f6c;
+  /* Rose poudré et cacao : les teintes de ses poses (nude, french, détails dorés). */
+  --color-laque: #45332c;
+  --color-laque-deep: #2a1d19;
+  --color-cerise: #6e5045;
+  --color-lait: #fbf6f2;
+  --color-perle: #fffdfb;
+  --color-nude: #eddcd5;
+  --color-voile: #f6e8e3;
+  --color-rose: #efcfc6;
+  --color-or: #b08d57;
+  --color-encre: #2a1d19;
+  --color-brume: #7a635b;
+  --color-vichy: #c49a7c;
   --color-succes: #2f6b4f;
   --color-alerte: #a4461b;
 
@@ -105,10 +108,10 @@
 
 /* Ruban vichy (repris de sa story « Tarifs »). */
 .vichy {
-  background-color: rgb(233 220 203 / 0.95);
+  background-color: rgb(240 222 210 / 0.95);
   background-image:
-    linear-gradient(90deg, rgb(180 143 108 / 0.5) 50%, transparent 50%),
-    linear-gradient(rgb(180 143 108 / 0.5) 50%, transparent 50%);
+    linear-gradient(90deg, rgb(196 154 124 / 0.5) 50%, transparent 50%),
+    linear-gradient(rgb(196 154 124 / 0.5) 50%, transparent 50%);
   background-size: 7px 7px;
 }
 
@@ -260,4 +263,18 @@
 }
 @utility link-underline {
   @apply underline decoration-current/30 decoration-1 underline-offset-[5px] transition hover:decoration-current;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Sceau « Réserver en ligne » qui tourne doucement */
+@keyframes tourne {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.spin-slow {
+  animation: tourne 22s linear infinite;
 }

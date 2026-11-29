@@ -1,6 +1,9 @@
 import { adminSettings, requireAdmin } from '@/lib/admin'
 import { isEmailConfigured, isStripeConfigured } from '@/lib/server-env'
-import { PageHeader, Panel } from '@/components/admin/layout-bits'
+import Link from 'next/link'
+import { ChartColumn, ChevronRight, Image as ImageIcon, Sparkles, Users } from 'lucide-react'
+import { Collapsible, PageHeader } from '@/components/admin/layout-bits'
+import { LogoutButton } from '@/components/admin/logout-button'
 import { Field, Toggle, inputCls } from '@/components/admin/ui'
 import { DepositFields, PasswordForm, SettingsForm } from '@/components/admin/simple-forms'
 import { PushSetup } from '@/components/admin/push-setup'
@@ -10,10 +13,25 @@ export default async function SettingsPage() {
   const s = await adminSettings(supabase)
   return (
     <>
-      <PageHeader title="Paramètres" />
+      <PageHeader title="Réglages" />
       <div className="space-y-6">
         <PushSetup />
-        <Panel title="Identité et coordonnées" description="Affichées sur le site, dans les e-mails et le pied de page.">
+
+        <nav className="overflow-hidden rounded-2xl border border-nude/80 bg-perle" aria-label="Mon site">
+          {[
+            { href: '/admin/prestations', label: 'Mes tarifs et prestations', icon: Sparkles },
+            { href: '/admin/contenus', label: 'Photos et textes du site', icon: ImageIcon },
+            { href: '/admin/clientes', label: 'Mes clientes', icon: Users },
+            { href: '/admin/statistiques', label: 'Statistiques', icon: ChartColumn },
+          ].map(({ href, label, icon: Icon }) => (
+            <Link key={href} href={href} className="flex items-center gap-3 border-b border-nude px-4 py-4 last:border-b-0 hover:bg-voile">
+              <Icon className="size-5 text-laque" />
+              <span className="flex-1 font-semibold">{label}</span>
+              <ChevronRight className="size-4 text-brume" />
+            </Link>
+          ))}
+        </nav>
+        <Collapsible title="Infos du site" description="Nom, Instagram, paiement, bandeau de démonstration.">
           <SettingsForm section="identite">
             <Field label="Nom de la marque">
               <input name="brand_name" defaultValue={s.brand_name} required className={inputCls} />
@@ -64,9 +82,9 @@ export default async function SettingsPage() {
               </select>
             </Field>
           </SettingsForm>
-        </Panel>
+        </Collapsible>
 
-        <Panel title="Validation, annulation et retards">
+        <Collapsible title="Règles de réservation" description="Validation, annulation, retard, conditions.">
           <SettingsForm section="politique">
             <div className="sm:col-span-2">
               <Toggle
@@ -90,15 +108,15 @@ export default async function SettingsPage() {
               <textarea name="booking_terms" defaultValue={s.booking_terms ?? ''} rows={3} className={inputCls} />
             </Field>
           </SettingsForm>
-        </Panel>
+        </Collapsible>
 
-        <Panel title="Acompte en ligne" description={isStripeConfigured ? 'Stripe est connecté.' : 'Stripe n’est pas configuré (variables STRIPE_SECRET_KEY et STRIPE_WEBHOOK_SECRET).'}>
+        <Collapsible title="Acompte en ligne" description={isStripeConfigured ? 'Stripe est connecté.' : 'Non utilisé.'}>
           <SettingsForm section="acompte">
             <DepositFields s={s} stripeReady={isStripeConfigured} />
           </SettingsForm>
-        </Panel>
+        </Collapsible>
 
-        <Panel title="E-mails (facultatif)" description={isEmailConfigured ? 'Les e-mails sont envoyés via Resend.' : 'Non configurés : les alertes passent par les notifications du téléphone ci-dessus.'}>
+        <Collapsible title="E-mails" description={isEmailConfigured ? 'Envoyés via Resend.' : 'Non utilisés : les alertes arrivent en notification.'}>
           <SettingsForm section="notifications">
             <Field label="Recevoir aussi les alertes par e-mail sur" hint={`Vide = ${s.email ?? 'e-mail de contact'}`}>
               <input name="notify_admin_email" type="email" defaultValue={s.notify_admin_email ?? ''} className={inputCls} />
@@ -110,13 +128,14 @@ export default async function SettingsPage() {
               <Toggle name="reminders_enabled" defaultChecked={s.reminders_enabled} label="Envoyer un rappel automatique aux clientes" />
             </div>
           </SettingsForm>
-        </Panel>
+        </Collapsible>
 
         <div id="mot-de-passe" className="scroll-mt-24">
-          <Panel title="Mot de passe" description={`Compte : ${user.email}`}>
+          <Collapsible title="Mot de passe" description={`Compte : ${user.email}`}>
             <PasswordForm />
-          </Panel>
+          </Collapsible>
         </div>
+        <LogoutButton />
       </div>
     </>
   )

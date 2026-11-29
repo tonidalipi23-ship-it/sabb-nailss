@@ -49,7 +49,7 @@ export default async function ManageBookingPage({ params, searchParams }: PagePr
     <div className="mx-auto max-w-3xl px-5 pt-8 pb-24 md:px-8 md:pt-14">
       <div className="overflow-hidden rounded-[2rem] bg-laque text-lait">
         <div className="relative p-7 sm:p-10">
-          <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(60% 90% at 100% 0%, rgb(125 106 85 / 0.45), transparent 70%)' }} />
+          <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(60% 90% at 100% 0%, rgb(239 207 198 / 0.35), transparent 70%)' }} />
           <div className="relative">
             {ok && (
               <span className="mb-5 grid size-12 place-items-center rounded-full bg-lait text-laque">
