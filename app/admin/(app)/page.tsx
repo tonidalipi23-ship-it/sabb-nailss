@@ -6,7 +6,8 @@ import { capitalize, formatDate, formatPrice, toLocalDate } from '@/lib/format'
 import { Empty, PageHeader, Panel, Stat } from '@/components/admin/layout-bits'
 import { AppointmentRow, type AppointmentWithClient } from '@/components/admin/appointment-row'
 import { ConfirmButton } from '@/components/admin/quick-actions'
-import { isStripeConfigured, isEmailConfigured } from '@/lib/server-env'
+import { isStripeConfigured } from '@/lib/server-env'
+import { PushSetup } from '@/components/admin/push-setup'
 
 export default async function DashboardPage() {
   const { supabase } = await requireAdmin()
@@ -41,7 +42,6 @@ export default async function DashboardPage() {
   }, {})
 
   const setup = [
-    !isEmailConfigured && 'Les e-mails ne partent pas encore : ajoutez RESEND_API_KEY et EMAIL_FROM.',
     s.deposit_enabled && !isStripeConfigured && 'L’acompte est activé mais Stripe n’est pas configuré : il est ignoré.',
   ].filter(Boolean) as string[]
 
@@ -71,6 +71,10 @@ export default async function DashboardPage() {
           ))}
         </div>
       )}
+
+      <div className="mb-6 empty:hidden">
+        <PushSetup variant="banner" />
+      </div>
 
       <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Aujourd’hui" value={todayList.filter((a) => a.status !== 'awaiting_payment').length} sub="rendez-vous" />

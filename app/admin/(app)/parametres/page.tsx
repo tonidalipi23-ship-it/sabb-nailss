@@ -3,6 +3,7 @@ import { isEmailConfigured, isStripeConfigured } from '@/lib/server-env'
 import { PageHeader, Panel } from '@/components/admin/layout-bits'
 import { Field, Toggle, inputCls } from '@/components/admin/ui'
 import { DepositFields, PasswordForm, SettingsForm } from '@/components/admin/simple-forms'
+import { PushSetup } from '@/components/admin/push-setup'
 
 export default async function SettingsPage() {
   const { supabase, user } = await requireAdmin()
@@ -11,6 +12,7 @@ export default async function SettingsPage() {
     <>
       <PageHeader title="Paramètres" />
       <div className="space-y-6">
+        <PushSetup />
         <Panel title="Identité et coordonnées" description="Affichées sur le site, dans les e-mails et le pied de page.">
           <SettingsForm section="identite">
             <Field label="Nom de la marque">
@@ -96,9 +98,9 @@ export default async function SettingsPage() {
           </SettingsForm>
         </Panel>
 
-        <Panel title="Notifications" description={isEmailConfigured ? 'Les e-mails sont envoyés via Resend.' : 'Les e-mails ne partent pas encore : configurez RESEND_API_KEY et EMAIL_FROM.'}>
+        <Panel title="E-mails (facultatif)" description={isEmailConfigured ? 'Les e-mails sont envoyés via Resend.' : 'Non configurés : les alertes passent par les notifications du téléphone ci-dessus.'}>
           <SettingsForm section="notifications">
-            <Field label="Recevoir les alertes sur" hint={`Vide = ${s.email ?? 'e-mail de contact'}`}>
+            <Field label="Recevoir aussi les alertes par e-mail sur" hint={`Vide = ${s.email ?? 'e-mail de contact'}`}>
               <input name="notify_admin_email" type="email" defaultValue={s.notify_admin_email ?? ''} className={inputCls} />
             </Field>
             <Field label="Rappel envoyé jusqu’à (heures avant)" hint="Le rappel part chaque jour vers 17 h pour les rendez-vous dans ce délai.">

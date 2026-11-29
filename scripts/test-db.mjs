@@ -17,6 +17,18 @@ await db.exec(`
 await db.exec(readFileSync(new URL('../supabase/migrations/0001_schema.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../supabase/seed.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../supabase/migrations/0003_public_rpc.sql', import.meta.url), 'utf8'))
+// pg_net n'existe pas dans PGlite : on le remplace par une fonction qui note les appels.
+await db.exec(`
+  create schema extensions; create schema net;
+  create table net.calls (url text, body jsonb);
+  create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}',
+                                timeout_milliseconds int default 5000) returns bigint language sql
+    as $$ insert into net.calls values (url, body); select 1::bigint $$;
+`)
+await db.exec(
+  readFileSync(new URL('../supabase/migrations/0004_push_notifications.sql', import.meta.url), 'utf8')
+    .replace(/create extension if not exists pg_net[^;]*;/, ''),
+)
 
 const one = async (sql, params) => (await db.query(sql, params)).rows[0]
 const all = async (sql, params) => (await db.query(sql, params)).rows
@@ -142,5 +154,55 @@ assert.equal((await all(`select * from contact_messages`)).length, 0)
 await db.exec(`reset role`)
 assert.equal((await one(`select status from appointments where id = $1`, [pub.id])).status, 'cancelled')
 console.log('✓ clé publique : réservation, consultation, annulation et contact')
+
+// Notifications : sans appareil enregistré, rien n'est appelé
+const outboxFor = (id) => all(`select kind, sent_at, result from push_outbox where appointment_id = $1 order by created_at`, [id])
+let rows = await outboxFor(pub.id)
+assert.deepEqual(rows.map((r) => r.kind), ['new_booking', 'cancelled_by_client'])
+assert.ok(rows.every((r) => r.sent_at && r.result.reason === 'no_device'))
+assert.equal((await all(`select * from net.calls`)).length, 0)
+
+// Avec un téléphone enregistré : réservation et annulation déclenchent l'appel à la fonction
+const adminId = '00000000-0000-4000-8000-000000000001'
+await db.query(`insert into auth.users (id, email) values ($1, 'sab@example.com')`, [adminId])
+await db.query(`insert into admins (user_id) values ($1)`, [adminId])
+await db.query(`insert into push_subscriptions (user_id, endpoint, p256dh, auth) values ($1, 'https://push.example/abc', 'k', 'a')`, [adminId])
+const farSlot2 = (await one(`select ($1::date + time '13:30') at time zone 'Europe/Zurich' ts`, [farTuesday])).ts
+await db.exec(`set role anon`)
+const pub2 = await one(`select * from create_booking($1, '{}', $2, 'Inès', 'Notif', 'ines@example.com', '+41 79 444 44 44')`, [semi.id, farSlot2])
+await db.query(`select cancel_booking($1)`, [pub2.manage_token])
+await db.exec(`reset role`)
+rows = await outboxFor(pub2.id)
+assert.deepEqual(rows.map((r) => r.kind), ['new_booking', 'cancelled_by_client'])
+assert.ok(rows.every((r) => !r.sent_at))
+const calls = await all(`select url, body from net.calls`)
+assert.equal(calls.length, 2)
+assert.match(calls[0].url, /functions\/v1\/notify-admin$/)
+assert.ok(calls[0].body.outbox_id)
+
+// Un rendez-vous ajouté par l'admin ne la notifie pas
+await db.query(`insert into appointments (client_id, service_name, starts_at, ends_at, status, source)
+                values ($1, 'Ajout manuel', $2, $2::timestamptz + interval '1 hour', 'confirmed', 'admin')`, [pub2.client_id, farSlot2])
+assert.equal((await all(`select * from net.calls`)).length, 2)
+
+// Droits : les visiteurs ne voient rien et ne peuvent rien envoyer ; l'admin peut seulement envoyer un test
+await db.query(`insert into push_keys (public_jwk, private_jwk, application_server_key) values ('{}', '{"d":"secret"}', 'B')`)
+await db.exec(`set role anon`)
+assert.equal((await all(`select * from push_keys`)).length, 0)
+assert.equal((await all(`select * from push_subscriptions`)).length, 0)
+assert.equal((await all(`select * from push_outbox`)).length, 0)
+await expectError(db.query(`insert into push_outbox (kind) values ('test')`), 'row-level security|permission denied')
+await db.exec(`reset role`)
+await db.exec(`grant usage on schema public, auth to authenticated; grant select, insert on all tables in schema public to authenticated;
+               grant execute on function auth.uid() to authenticated; revoke all on push_keys from authenticated;`)
+await db.exec(`set test.uid = '${adminId}'`)
+await db.exec(`set role authenticated`)
+await db.query(`insert into push_outbox (kind) values ('test')`)
+await expectError(db.query(`insert into push_outbox (kind, appointment_id) values ('new_booking', $1)`, [pub2.id]), 'row-level security')
+await expectError(db.query(`select * from push_keys`), 'permission denied')
+assert.equal((await all(`select * from push_subscriptions`)).length, 1)
+await db.exec(`reset role`)
+assert.equal((await all(`select * from net.calls`)).length, 3)
+console.log('✓ notifications : réservation et annulation en ligne envoyées, test admin, clés protégées')
 
 console.log('\nTous les tests de la base de données passent.')

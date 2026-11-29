@@ -1,7 +1,14 @@
 import type { Metadata } from 'next'
 import { isDemo } from '@/lib/env'
 
-export const metadata: Metadata = { title: 'Espace admin', robots: { index: false, follow: false } }
+export const metadata: Metadata = {
+  title: 'Espace admin',
+  robots: { index: false, follow: false },
+  // L'admin s'installe comme une app sur le téléphone (écran d'accueil) pour recevoir les notifications.
+  manifest: '/admin.webmanifest',
+  appleWebApp: { title: 'sabb admin', statusBarStyle: 'default' },
+  icons: { icon: '/icon.svg', apple: '/admin-apple-touch-icon.png' },
+}
 
 export default function AdminRootLayout({ children }: { children: React.ReactNode }) {
   if (isDemo) {

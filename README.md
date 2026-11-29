@@ -68,6 +68,7 @@ Ouvrez http://localhost:3000. Sans Supabase, le site tourne en **mode aperçu** 
    2. `supabase/migrations/0002_storage_realtime.sql`
    3. `supabase/seed.sql` (données de départ, toutes modifiables ensuite)
    4. `supabase/migrations/0003_public_rpc.sql` (réservation possible avec la seule clé publique)
+   5. `supabase/migrations/0004_push_notifications.sql` (notifications sur le téléphone ; remplacez l’adresse de la fonction si votre projet n’est pas `wihjklzpzckbumtuarrx`)
 3. **Authentication → Sign In / Providers** : désactivez « Allow new users to sign up » (seule l’administratrice doit pouvoir se connecter).
 4. **Authentication → URL Configuration** :
    - Site URL : `https://sabb-nailss.ch`
@@ -82,7 +83,17 @@ Copiez `.env.example` en `.env.local` et remplissez-le. Puis créez votre compte
 npm run create-admin -- vous@exemple.ch "UnMotDePasseSolide"
 ```
 
-### 3. E-mails avec Resend
+### 3. Notifications sur le téléphone (recommandé)
+
+Chaque nouvelle réservation et chaque annulation par une cliente arrive en notification sur le téléphone, sans e-mail ni SMS.
+
+1. Déployez la fonction : `supabase functions deploy notify-admin --no-verify-jwt` (ou via le tableau de bord Supabase). Aucun secret à ajouter : elle crée elle-même ses clés.
+2. Sur le téléphone, ouvrez `https://sabb-nailss.ch/admin` :
+   - **iPhone** : Safari → Partager → « Sur l’écran d’accueil », puis ouvrez l’app « sabb admin » depuis l’icône.
+   - **Android** : Chrome suffit (ou menu ⋮ → « Installer l’application »).
+3. Dans le tableau de bord, touchez **Activer les notifications**. Une notification de test arrive aussitôt.
+
+### 3 bis. E-mails avec Resend (facultatif)
 
 1. Créez un compte sur [resend.com](https://resend.com), ajoutez votre nom de domaine et les enregistrements DNS demandés.
 2. Créez une clé API → `RESEND_API_KEY`.

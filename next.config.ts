@@ -28,6 +28,9 @@ const nextConfig: NextConfig = {
         ],
       },
       { source: '/admin/(.*)', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
+      // Le service worker des notifications doit toujours être relu (mises à jour immédiates).
+      { source: '/admin-sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }] },
+      { source: '/admin.webmanifest', headers: [{ key: 'Content-Type', value: 'application/manifest+json' }] },
     ]
   },
 }
