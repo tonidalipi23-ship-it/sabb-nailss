@@ -16,6 +16,7 @@ await db.exec(`
 `)
 await db.exec(readFileSync(new URL('../supabase/migrations/0001_schema.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../supabase/seed.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../supabase/migrations/0003_public_rpc.sql', import.meta.url), 'utf8'))
 
 const one = async (sql, params) => (await db.query(sql, params)).rows[0]
 const all = async (sql, params) => (await db.query(sql, params)).rows
@@ -114,13 +115,32 @@ console.log('✓ calendrier :', days.length, 'jours disponibles sur 2 semaines')
 
 // RLS : un visiteur anonyme ne voit ni rendez-vous ni clientes
 await db.exec(`grant usage on schema public, auth to anon; grant select on all tables in schema public to anon;
+               grant insert on contact_messages to anon;
                grant execute on function auth.uid() to anon;`)
 await db.exec(`set role anon`)
 assert.equal((await all(`select * from appointments`)).length, 0)
 assert.equal((await all(`select * from clients`)).length, 0)
 assert.ok((await all(`select * from services`)).length > 5)
-await expectError(db.query(`select * from create_booking(null, null, now(), 'a', 'b', 'c', 'd')`), 'permission denied')
+await expectError(db.query(`select * from create_booking(null, null, now(), 'a', 'b', 'c', 'd')`), 'INVALID_CLIENT')
+await expectError(db.query(`select expire_holds()`), 'permission denied')
 await db.exec(`reset role`)
-console.log('✓ RLS : données privées invisibles, réservation directe interdite')
+console.log('✓ RLS : données privées invisibles, réservation contrôlée par la fonction')
+
+// Parcours complet avec la seule clé publique : réserver, consulter, annuler
+const { d: farTuesday } = await one(`select to_char(d, 'YYYY-MM-DD') d from generate_series(current_date + 7, current_date + 14, '1 day') d where extract(dow from d) = 2 limit 1`)
+const farSlot = (await one(`select ($1::date + time '10:00') at time zone 'Europe/Zurich' ts`, [farTuesday])).ts
+await db.exec(`set role anon`)
+const pub = await one(`select * from create_booking($1, '{}', $2, 'Nora', 'Public', 'nora@example.com', '+41 79 555 55 55')`, [semi.id, farSlot])
+const seen = (await one(`select get_booking($1) b`, [pub.manage_token])).b
+assert.equal(seen.clients.first_name, 'Nora')
+assert.equal(seen.admin_notes, undefined)
+const cancelled = (await one(`select cancel_booking($1) c`, [pub.manage_token])).c
+assert.equal(cancelled.id, pub.id)
+await expectError(db.query(`select cancel_booking($1)`, [pub.manage_token]), 'NOT_ACTIVE')
+await db.query(`insert into contact_messages (name, email, message) values ('Nora', 'nora@example.com', 'Bonjour, une question')`)
+assert.equal((await all(`select * from contact_messages`)).length, 0)
+await db.exec(`reset role`)
+assert.equal((await one(`select status from appointments where id = $1`, [pub.id])).status, 'cancelled')
+console.log('✓ clé publique : réservation, consultation, annulation et contact')
 
 console.log('\nTous les tests de la base de données passent.')

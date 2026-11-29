@@ -67,6 +67,7 @@ Ouvrez http://localhost:3000. Sans Supabase, le site tourne en **mode aperçu** 
    1. `supabase/migrations/0001_schema.sql`
    2. `supabase/migrations/0002_storage_realtime.sql`
    3. `supabase/seed.sql` (données de départ, toutes modifiables ensuite)
+   4. `supabase/migrations/0003_public_rpc.sql` (réservation possible avec la seule clé publique)
 3. **Authentication → Sign In / Providers** : désactivez « Allow new users to sign up » (seule l’administratrice doit pouvoir se connecter).
 4. **Authentication → URL Configuration** :
    - Site URL : `https://sabb-nailss.ch`

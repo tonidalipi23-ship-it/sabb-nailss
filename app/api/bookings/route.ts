@@ -2,7 +2,7 @@ import { NextResponse, after } from 'next/server'
 import { z } from 'zod'
 import { isDemo } from '@/lib/env'
 import { isStripeConfigured } from '@/lib/server-env'
-import { createServiceClient } from '@/lib/supabase/service'
+import { createDataClient, hasServiceKey } from '@/lib/supabase/service'
 import { bookingErrorCode, bookingErrorMessage } from '@/lib/booking-errors'
 import { createDepositCheckout } from '@/lib/stripe'
 import { notifyBookingCreated } from '@/lib/email/notify'
@@ -37,16 +37,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ token: 'demo' })
   }
 
-  let sb: ReturnType<typeof createServiceClient>
-  try {
-    sb = createServiceClient()
-  } catch {
-    return NextResponse.json({ error: bookingErrorMessage('NOT_CONFIGURED') }, { status: 503 })
-  }
+  const sb = createDataClient()
 
   const { data: settingsRow } = await sb.from('settings').select('*').eq('id', 1).maybeSingle()
   const settings: Settings = { ...DEFAULT_SETTINGS, ...(settingsRow ?? {}) }
-  const withDeposit = isStripeConfigured && settings.deposit_enabled
+  // L'acompte nécessite Stripe et la clé secrète (mise à jour du paiement).
+  const withDeposit = isStripeConfigured && hasServiceKey && settings.deposit_enabled
 
   const { data: appt, error } = await sb
     .rpc('create_booking', {

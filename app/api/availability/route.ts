@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { isDemo } from '@/lib/env'
 import { DEFAULT_SETTINGS, DEMO_SERVICES } from '@/lib/demo'
 import { demoDays, demoSlots } from '@/lib/demo-availability'
-import { createServiceClient } from '@/lib/supabase/service'
+import { createDataClient } from '@/lib/supabase/service'
 import { bookingErrorCode, bookingErrorMessage } from '@/lib/booking-errors'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const sb = createServiceClient()
+    const sb = createDataClient()
     const { data: quote, error } = await sb
       .rpc('compute_quote', { p_service_id: serviceId, p_option_ids: optionIds })
       .single<{ duration_minutes: number }>()

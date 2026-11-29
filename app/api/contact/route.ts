@@ -1,7 +1,7 @@
 import { NextResponse, after } from 'next/server'
 import { z } from 'zod'
 import { isDemo } from '@/lib/env'
-import { createServiceClient } from '@/lib/supabase/service'
+import { createDataClient } from '@/lib/supabase/service'
 import { notifyContactMessage } from '@/lib/email/notify'
 
 const Body = z.object({
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   if (isDemo) return NextResponse.json({ ok: true })
 
   try {
-    const { error } = await createServiceClient()
+    const { error } = await createDataClient()
       .from('contact_messages')
       .insert({ name: m.name, email: m.email.toLowerCase(), phone: m.phone || null, message: m.message })
     if (error) throw error

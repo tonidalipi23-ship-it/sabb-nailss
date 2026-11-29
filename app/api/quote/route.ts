@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { isDemo } from '@/lib/env'
 import { isStripeConfigured } from '@/lib/server-env'
-import { createServiceClient } from '@/lib/supabase/service'
+import { createDataClient } from '@/lib/supabase/service'
 import { bookingErrorMessage } from '@/lib/booking-errors'
 import type { Quote } from '@/lib/types'
 
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { data, error } = await createServiceClient()
+    const { data, error } = await createDataClient()
       .rpc('compute_quote', {
         p_service_id: serviceId,
         p_option_ids: optionIds,

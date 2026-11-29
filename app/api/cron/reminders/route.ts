@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { serverEnv } from '@/lib/server-env'
-import { createServiceClient } from '@/lib/supabase/service'
+import { createServiceClient, hasServiceKey } from '@/lib/supabase/service'
 import { sendReminder } from '@/lib/email/notify'
 
 export const maxDuration = 60
@@ -13,6 +13,8 @@ export async function GET(req: Request) {
   if (!serverEnv.cronSecret || req.headers.get('authorization') !== `Bearer ${serverEnv.cronSecret}`) {
     return new NextResponse('Non autorisé', { status: 401 })
   }
+
+  if (!hasServiceKey) return NextResponse.json({ sent: 0, skipped: 'clé secrète Supabase non configurée' })
 
   const sb = createServiceClient()
   await sb.rpc('expire_holds')

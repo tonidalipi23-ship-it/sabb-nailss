@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { BookingFlow } from '@/components/booking/booking-flow'
 import { getCatalog, getSettings } from '@/lib/data'
 import { isStripeConfigured } from '@/lib/server-env'
+import { hasServiceKey } from '@/lib/supabase/service'
 
 export const revalidate = 60
 export const metadata: Metadata = { title: 'Prendre rendez-vous' }
@@ -28,7 +29,7 @@ export default async function ReserverPage({ searchParams }: PageProps<'/reserve
             cancellationHours: s.cancellation_deadline_hours,
             autoConfirm: s.auto_confirm,
             paymentMethods: s.payment_methods,
-            deposit: { enabled: s.deposit_enabled && isStripeConfigured, type: s.deposit_type, value: s.deposit_value },
+            deposit: { enabled: s.deposit_enabled && isStripeConfigured && hasServiceKey, type: s.deposit_type, value: s.deposit_value },
           }}
         />
       )}

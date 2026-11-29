@@ -1,5 +1,5 @@
 import 'server-only'
-import { createServiceClient } from '@/lib/supabase/service'
+import { createServiceClient, hasServiceKey } from '@/lib/supabase/service'
 import { DEFAULT_SETTINGS } from '@/lib/demo'
 import type { Appointment, Client, Settings } from '@/lib/types'
 import { sendEmail } from './send'
@@ -36,6 +36,10 @@ async function load(appointmentId: string): Promise<Ctx | null> {
 const adminAddress = (s: Settings) => s.notify_admin_email || s.email
 
 async function safely(label: string, run: () => Promise<unknown>) {
+  if (!hasServiceKey) {
+    console.info(`[notify] ${label} : e-mail non envoyé (clé secrète Supabase non configurée)`)
+    return
+  }
   try {
     await run()
   } catch (e) {
@@ -79,6 +83,7 @@ export function notifyBookingCancelled(appointmentId: string, { refunded = false
 }
 
 export async function sendReminder(appointmentId: string) {
+  if (!hasServiceKey) return false
   const ctx = await load(appointmentId)
   if (!ctx?.client.email) return false
   return sendEmail({ to: ctx.client.email, ...clientReminderEmail(ctx), replyTo: ctx.settings.email })
