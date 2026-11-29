@@ -22,7 +22,7 @@ update public.settings set
   cancellation_policy = 'Merci d''annuler au minimum 24 heures à l''avance.',
   hero_title          = 'Réservez votre pose en ligne.',
   hero_subtitle       = 'Choisissez la prestation, puis un créneau libre.',
-  hero_images         = array['/realisations/01-amande-leopard-fleur-or.jpg'],
+  hero_images         = array['/realisations/04-stiletto-french-perles-or.jpg'],
   about_title         = null,
   about_text          = null,
   about_image_url     = null,

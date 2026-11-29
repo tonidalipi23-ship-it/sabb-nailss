@@ -35,8 +35,9 @@ export const getSettings = cache(async (): Promise<Settings> => {
     () => createPublicClient().from('settings').select('*').eq('id', 1).maybeSingle(),
     null,
   )
+  // Une valeur vide dans l'admin (adresse, téléphone…) reste vide : pas de valeur d'exemple.
   const merged = { ...DEFAULT_SETTINGS }
-  for (const [k, v] of Object.entries(row ?? {})) if (v !== null && v !== undefined) (merged as Record<string, unknown>)[k] = v
+  for (const [k, v] of Object.entries(row ?? {})) if (v !== undefined) (merged as Record<string, unknown>)[k] = v
   return merged
 })
 

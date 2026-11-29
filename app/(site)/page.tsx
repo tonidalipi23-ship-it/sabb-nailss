@@ -77,6 +77,7 @@ export default async function HomePage() {
               src={heroImage}
               alt={`Pose réalisée par ${s.brand_name}`}
               priority
+              position="center 55%"
               sizes="(min-width: 768px) 40vw, 100vw"
               className="aspect-[5/4] w-full rounded-[1.75rem] md:aspect-[4/5]"
             />
