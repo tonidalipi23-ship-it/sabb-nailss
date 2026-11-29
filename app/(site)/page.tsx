@@ -172,7 +172,7 @@ export default async function HomePage() {
                   alt={g.caption ?? `Réalisation ${s.brand_name}`}
                   fill
                   sizes={i === 0 ? '(min-width: 768px) 66vw, 100vw' : '(min-width: 768px) 33vw, 50vw'}
-                  quality={80}
+                  quality={70}
                   className="object-cover"
                   style={i === 0 ? { objectPosition: 'center 72%' } : undefined}
                 />
