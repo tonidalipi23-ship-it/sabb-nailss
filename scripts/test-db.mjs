@@ -1,0 +1,126 @@
+// Teste le schéma SQL hors ligne avec PGlite (PostgreSQL en WebAssembly).
+// Usage : npm run test:db
+import { PGlite } from '@electric-sql/pglite'
+import { readFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+
+const db = new PGlite()
+
+// Simule l'environnement Supabase (schéma auth + rôles)
+await db.exec(`
+  create role anon; create role authenticated; create role service_role;
+  create schema auth;
+  create table auth.users (id uuid primary key, email text);
+  create function auth.uid() returns uuid language sql stable as
+    $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+`)
+await db.exec(readFileSync(new URL('../supabase/migrations/0001_schema.sql', import.meta.url), 'utf8'))
+await db.exec(readFileSync(new URL('../supabase/seed.sql', import.meta.url), 'utf8'))
+
+const one = async (sql, params) => (await db.query(sql, params)).rows[0]
+const all = async (sql, params) => (await db.query(sql, params)).rows
+const svc = async (slug) => (await one(`select id, duration_minutes from services where slug = $1`, [slug]))
+const localTimes = async (date, duration) =>
+  (await all(`select to_char(s at time zone 'Europe/Zurich', 'HH24:MI') t
+              from get_available_slots($1::date, $2) s`, [date, duration])).map((r) => r.t)
+const book = (serviceId, startsAt, extra = {}) =>
+  one(`select * from create_booking($1, $2, $3, 'Camille', 'Martin', $4, '+41 79 123 45 67', null, $5, $6)`, [
+    serviceId, extra.options ?? [], startsAt, extra.email ?? 'camille@example.com', extra.promo ?? null, extra.deposit ?? false,
+  ])
+const expectError = async (promise, code) => {
+  try { await promise; assert.fail(`${code} attendu`) } catch (e) { assert.match(e.message, new RegExp(code)) }
+}
+
+// Prochain mardi (jour travaillé)
+const { d: tuesday } = await one(`
+  select to_char(d, 'YYYY-MM-DD') d from generate_series(current_date + 2, current_date + 9, '1 day') d
+  where extract(dow from d) = 2 limit 1`)
+const at = (time) => one(`select ($1::date + $2::time) at time zone 'Europe/Zurich' as ts`, [tuesday, time]).then((r) => r.ts)
+
+const pose = await svc('pose-gel-chablon') // 150 min
+let slots = await localTimes(tuesday, pose.duration_minutes)
+assert.deepEqual(slots, ['09:00', '09:30', '10:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00'])
+console.log('✓ créneaux d’une journée vide :', slots.join(' '))
+
+// Jour fermé
+const { d: monday } = await one(`select to_char($1::date - 1, 'YYYY-MM-DD') d`, [tuesday])
+assert.deepEqual(await localTimes(monday, 60), [])
+console.log('✓ lundi fermé : aucun créneau')
+
+// Réservation
+const appt = await book(pose.id, await at('10:00'))
+assert.equal(appt.status, 'confirmed')
+assert.equal(appt.total_cents, 12000)
+slots = await localTimes(tuesday, pose.duration_minutes)
+assert.deepEqual(slots, ['13:30', '14:00', '14:30', '15:00', '15:30', '16:00'])
+console.log('✓ réservation confirmée, créneaux du matin retirés')
+
+// Double réservation impossible
+await expectError(book(pose.id, await at('10:00'), { email: 'autre@example.com' }), 'SLOT_UNAVAILABLE')
+await expectError(book(pose.id, await at('09:30'), { email: 'autre@example.com' }), 'SLOT_UNAVAILABLE')
+console.log('✓ double réservation refusée par la fonction')
+
+// Même une insertion directe est bloquée par la contrainte d'exclusion
+await expectError(
+  db.query(`insert into appointments (client_id, service_name, starts_at, ends_at, status)
+            values ($1, 'Test', $2, $2::timestamptz + interval '1 hour', 'confirmed')`, [appt.client_id, await at('11:00')]),
+  'appointments_no_overlap',
+)
+console.log('✓ contrainte d’exclusion : chevauchement impossible en base')
+
+// Tampon de 15 min entre deux clientes
+const semi = await svc('semi-permanent-mains') // 60 min
+slots = await localTimes(tuesday, semi.duration_minutes)
+assert.ok(!slots.includes('12:30') && slots.includes('13:30'))
+console.log('✓ temps de battement respecté')
+
+// Options + code promo
+const opts = await all(`select o.id from service_options o join services s on s.id = o.service_id
+                        where s.slug = 'semi-permanent-mains' order by o.position`)
+await db.query(`insert into promo_codes (code, discount_type, discount_value, max_uses) values ('BIENVENUE10', 'percent', 10, 1)`)
+const quote = await one(`select * from compute_quote($1, $2, 'bienvenue10')`, [semi.id, [opts[0].id]])
+assert.equal(quote.duration_minutes, 75)
+assert.equal(quote.price_cents, 6500)
+assert.equal(quote.discount_cents, 650)
+assert.equal(quote.total_cents, 5850)
+const withPromo = await book(semi.id, await at('14:00'), { options: [opts[0].id], promo: 'BIENVENUE10', email: 'ines@example.com' })
+assert.equal(withPromo.total_cents, 5850)
+await expectError(book(semi.id, await at('16:00'), { promo: 'BIENVENUE10', email: 'zoe@example.com' }), 'PROMO_EXHAUSTED')
+console.log('✓ options, code promo et limite d’utilisation')
+
+// Acompte : créneau retenu pendant le paiement puis libéré s'il n'aboutit pas
+await db.query(`update settings set deposit_enabled = true, deposit_type = 'percent', deposit_value = 30`)
+const hold = await book(semi.id, await at('17:00'), { deposit: true, email: 'lou@example.com' })
+assert.equal(hold.status, 'awaiting_payment')
+assert.equal(hold.deposit_cents, 1650)
+assert.ok(!(await localTimes(tuesday, semi.duration_minutes)).includes('17:00'))
+await db.query(`update appointments set hold_expires_at = now() - interval '1 minute' where id = $1`, [hold.id])
+assert.ok((await localTimes(tuesday, semi.duration_minutes)).includes('17:00'))
+assert.equal((await one(`select expire_holds() n`)).n, 1)
+console.log('✓ acompte : créneau retenu puis libéré à expiration')
+
+// Blocage d'une demi-journée
+await db.query(`insert into time_off (starts_at, ends_at, kind) values ($1, $2, 'block')`, [await at('13:30'), await at('18:30')])
+assert.deepEqual(await localTimes(tuesday, semi.duration_minutes), [])
+console.log('✓ blocage horaire appliqué')
+
+// Jours disponibles & prochain créneau
+const days = await all(`select to_char(d, 'YYYY-MM-DD') d from get_available_days(current_date, current_date + 14, 60) d`)
+assert.ok(days.length >= 8)
+assert.ok(!days.some((r) => r.d === tuesday))
+const next = await one(`select next_available_slot() s`)
+assert.ok(next.s)
+console.log('✓ calendrier :', days.length, 'jours disponibles sur 2 semaines')
+
+// RLS : un visiteur anonyme ne voit ni rendez-vous ni clientes
+await db.exec(`grant usage on schema public, auth to anon; grant select on all tables in schema public to anon;
+               grant execute on function auth.uid() to anon;`)
+await db.exec(`set role anon`)
+assert.equal((await all(`select * from appointments`)).length, 0)
+assert.equal((await all(`select * from clients`)).length, 0)
+assert.ok((await all(`select * from services`)).length > 5)
+await expectError(db.query(`select * from create_booking(null, null, now(), 'a', 'b', 'c', 'd')`), 'permission denied')
+await db.exec(`reset role`)
+console.log('✓ RLS : données privées invisibles, réservation directe interdite')
+
+console.log('\nTous les tests de la base de données passent.')
