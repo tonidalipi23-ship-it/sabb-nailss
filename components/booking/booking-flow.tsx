@@ -41,7 +41,8 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
 
   // --- Étape 1 : prestation ------------------------------------------------
   const initial = services.find((s) => s.slug === initialSlug)
-  const [step, setStep] = useState(initial ? 1 : 0)
+  // Prestation choisie depuis les tarifs : on montre d'abord ses suppléments (nail art…) s'il y en a.
+  const [step, setStep] = useState(initial && !(initial.service_options ?? []).length ? 1 : 0)
   const [serviceId, setServiceId] = useState<string | null>(initial?.id ?? null)
   const [optionIds, setOptionIds] = useState<string[]>([])
   const [category, setCategory] = useState<string>('all')
