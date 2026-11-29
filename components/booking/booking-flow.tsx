@@ -20,6 +20,8 @@ export type BookingConfig = {
   autoConfirm: boolean
   deposit: { enabled: boolean; type: 'percent' | 'fixed'; value: number }
   paymentMethods: string | null
+  reminder?: string | null
+  latePolicy?: string | null
 }
 
 type Props = { categories: Category[]; services: Service[]; initialSlug?: string; config: BookingConfig }
@@ -360,7 +362,7 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                         key={s.id}
                         className={cn(
                           'rounded-[1.5rem] border bg-perle transition duration-300',
-                          selected ? 'border-laque shadow-[0_14px_36px_-18px_rgb(74_14_28/0.5)]' : 'border-transparent hover:border-nude',
+                          selected ? 'border-laque shadow-[0_14px_36px_-18px_rgb(78_69_57/0.5)]' : 'border-transparent hover:border-nude',
                         )}
                       >
                         <button
@@ -428,7 +430,7 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                                               type="checkbox"
                                               checked={on}
                                               onChange={() => setOptionIds((ids) => (on ? ids.filter((x) => x !== o.id) : [...ids, o.id]))}
-                                              className="size-4 accent-[#4a0e1c]"
+                                              className="size-4 accent-laque"
                                             />
                                             <span className="flex-1 text-[0.95rem]">{o.name}</span>
                                             <span className="text-sm text-brume tabular-nums">
@@ -569,44 +571,19 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                     {...field('notes')}
                     rows={3}
                     maxLength={1500}
-                    placeholder="Forme et longueur souhaitées, inspiration, ongle cassé, allergie…"
+                    placeholder="Forme, longueur, idée de déco…"
                     className="field resize-y"
                   />
                 </label>
 
-                <div className="mt-6">
-                  <span className="field-label">Code promo</span>
-                  <div className="flex gap-2">
-                    <input
-                      value={promoInput}
-                      onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
-                      onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), applyPromo())}
-                      autoCapitalize="characters"
-                      className="field uppercase"
-                      aria-describedby="promo-status"
-                    />
-                    <button type="button" onClick={applyPromo} disabled={!promoInput.trim() || promoState.loading} className="btn-ghost shrink-0 px-5 text-laque">
-                      {promoState.loading ? <LoaderCircle className="size-4 animate-spin" /> : 'Appliquer'}
-                    </button>
-                  </div>
-                  <p id="promo-status" className="mt-1.5 text-sm" aria-live="polite">
-                    {promoState.error && <span className="text-alerte">{promoState.error}</span>}
-                    {promo && (
-                      <span className="text-succes">
-                        Code {promo.code} appliqué : − {money(promo.discount)}
-                      </span>
-                    )}
-                  </p>
-                </div>
-
                 <label className="mt-6 flex cursor-pointer gap-3 rounded-2xl bg-perle p-4">
-                  <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-1 size-4 shrink-0 accent-[#4a0e1c]" />
+                  <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-1 size-4 shrink-0 accent-laque" />
                   <span className="text-[0.95rem]">
                     J’accepte les{' '}
                     <Link href="/conditions" target="_blank" className="link-underline text-laque">
-                      conditions de réservation
+                      conditions
                     </Link>{' '}
-                    : annulation gratuite jusqu’à {config.cancellationHours} h avant, règles en cas de retard.
+                    : {config.latePolicy ? `${config.latePolicy.replace(/\.\s*$/, '')}, ` : ''}annulation au moins {config.cancellationHours} h avant.
                   </span>
                 </label>
                 {err('terms')}
@@ -653,9 +630,10 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                 <p className="mt-5 text-sm text-brume">
                   {deposit > 0
                     ? 'Vous allez être redirigée vers une page de paiement sécurisée (Stripe). Le créneau vous est réservé pendant 30 minutes.'
-                    : `Rien à payer maintenant.${config.paymentMethods ? ` Paiement : ${config.paymentMethods}.` : ''}`}{' '}
-                  {config.autoConfirm ? 'Confirmation immédiate par e-mail.' : 'Votre demande sera validée par l’atelier, vous recevrez un e-mail.'}
+                    : `Rien à payer maintenant.${config.paymentMethods ? ` ${config.paymentMethods.replace(/\.?$/, '.')}` : ''}`}{' '}
+                  {config.autoConfirm ? 'Confirmation immédiate.' : 'Votre demande sera validée très vite.'}
                 </p>
+                {config.reminder && <p className="mt-3 rounded-2xl bg-voile px-4 py-3 text-sm font-medium text-laque">{config.reminder}</p>}
                 {submitError && (
                   <p id="erreur-envoi" className="mt-5 flex gap-2 rounded-2xl bg-alerte/10 px-4 py-3 text-sm text-alerte" role="alert">
                     <CircleAlert className="mt-0.5 size-4 shrink-0" /> {submitError}

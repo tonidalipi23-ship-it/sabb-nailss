@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { CalendarOff, CalendarPlus, MessageSquare } from 'lucide-react'
+import { CalendarOff, CalendarPlus } from 'lucide-react'
 import { adminSettings, requireAdmin } from '@/lib/admin'
 import { rangeFor, todayIn } from '@/lib/admin-dates'
 import { capitalize, formatDate, formatPrice, toLocalDate } from '@/lib/format'
@@ -20,13 +20,12 @@ export default async function DashboardPage() {
   const in7 = new Date(Date.now() + 7 * 86400_000)
   const sel = '*, clients(first_name, last_name, phone)'
 
-  const [todayRes, pendingRes, upcomingRes, monthRes, weekCount, unread] = await Promise.all([
+  const [todayRes, pendingRes, upcomingRes, monthRes, weekCount] = await Promise.all([
     supabase.from('appointments').select(sel).gte('starts_at', day.start.toISOString()).lt('starts_at', day.end.toISOString()).in('status', ['pending', 'confirmed', 'completed', 'no_show', 'awaiting_payment']).order('starts_at'),
     supabase.from('appointments').select(sel).eq('status', 'pending').gte('starts_at', new Date().toISOString()).order('starts_at'),
     supabase.from('appointments').select(sel).gte('starts_at', day.end.toISOString()).lt('starts_at', in7.toISOString()).in('status', ['pending', 'confirmed']).order('starts_at'),
     supabase.from('appointments').select('total_cents, status').gte('starts_at', month.start.toISOString()).lt('starts_at', month.end.toISOString()).in('status', ['confirmed', 'completed']),
     supabase.from('appointments').select('id', { count: 'exact', head: true }).gte('starts_at', week.start.toISOString()).lt('starts_at', week.end.toISOString()).in('status', ['pending', 'confirmed', 'completed']),
-    supabase.from('contact_messages').select('id', { count: 'exact', head: true }).eq('read', false),
   ])
 
   const todayList = (todayRes.data ?? []) as AppointmentWithClient[]
@@ -143,17 +142,6 @@ export default async function DashboardPage() {
             )}
           </Panel>
 
-          <Link href="/admin/messages" className="flex items-center gap-4 rounded-[1.5rem] border border-nude/70 bg-perle p-5 transition hover:border-laque">
-            <span className="grid size-11 place-items-center rounded-full bg-voile text-laque">
-              <MessageSquare className="size-5" />
-            </span>
-            <span>
-              <span className="block font-semibold">Messages</span>
-              <span className="text-sm text-brume">
-                {unread.count ? `${unread.count} message${unread.count > 1 ? 's' : ''} non lu${unread.count > 1 ? 's' : ''}` : 'Aucun nouveau message'}
-              </span>
-            </span>
-          </Link>
         </div>
       </div>
     </>

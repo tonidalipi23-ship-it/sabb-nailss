@@ -1,18 +1,21 @@
 @import 'tailwindcss';
 
 /* -------------------------------------------------------------------
-   Identité sabb_nailss — laque, lait de rose, chrome.
+   Identité Sabb_nailss : papier crème, encre brune du logo,
+   ruban vichy comme sur ses stories de tarifs.
+   (Les noms des couleurs sont historiques : « laque » = brun du logo.)
    ------------------------------------------------------------------- */
 @theme {
-  --color-laque: #4a0e1c;
-  --color-laque-deep: #2c0811;
-  --color-cerise: #9e1b32;
-  --color-lait: #f5ebe8;
-  --color-perle: #fcf8f6;
-  --color-nude: #e6ccc4;
-  --color-voile: #eedcd7;
-  --color-encre: #2a0b12;
-  --color-brume: #76595e;
+  --color-laque: #4e4539;
+  --color-laque-deep: #2b241e;
+  --color-cerise: #7d6a55;
+  --color-lait: #f7f6f2;
+  --color-perle: #fdfcf9;
+  --color-nude: #e3dcd2;
+  --color-voile: #eee8df;
+  --color-encre: #2b241e;
+  --color-brume: #6f6458;
+  --color-vichy: #b48f6c;
   --color-succes: #2f6b4f;
   --color-alerte: #a4461b;
 
@@ -56,18 +59,18 @@
   }
 }
 
-/* Titres : Fraunces très « soft », comme une goutte de gel. */
+/* Titres : Fraunces aux empattements nets, proche du logo Sabb_nailss. */
 .font-display {
   font-family: var(--font-display);
   font-optical-sizing: auto;
-  font-variation-settings: 'SOFT' 100, 'WONK' 0;
+  font-variation-settings: 'SOFT' 0, 'WONK' 0;
   letter-spacing: -0.015em;
 }
 
 .display-xl {
   font-family: var(--font-display);
-  font-variation-settings: 'SOFT' 100, 'WONK' 0, 'opsz' 144;
-  font-weight: 340;
+  font-variation-settings: 'SOFT' 0, 'WONK' 0, 'opsz' 96;
+  font-weight: 520;
   font-size: clamp(2.45rem, 8.6vw, 5.6rem);
   line-height: 0.98;
   letter-spacing: -0.03em;
@@ -75,8 +78,8 @@
 
 .display-lg {
   font-family: var(--font-display);
-  font-variation-settings: 'SOFT' 100, 'WONK' 0, 'opsz' 120;
-  font-weight: 360;
+  font-variation-settings: 'SOFT' 0, 'WONK' 0, 'opsz' 72;
+  font-weight: 540;
   font-size: clamp(2.1rem, 5.6vw, 3.9rem);
   line-height: 1.04;
   letter-spacing: -0.025em;
@@ -84,11 +87,29 @@
 
 .display-md {
   font-family: var(--font-display);
-  font-variation-settings: 'SOFT' 100, 'WONK' 0, 'opsz' 72;
-  font-weight: 400;
+  font-variation-settings: 'SOFT' 0, 'WONK' 0, 'opsz' 48;
+  font-weight: 540;
   font-size: clamp(1.5rem, 3.2vw, 2.1rem);
   line-height: 1.15;
   letter-spacing: -0.015em;
+}
+
+/* Logo texte : même graisse et même brun que le logo Instagram. */
+.wordmark {
+  font-family: var(--font-display);
+  font-variation-settings: 'SOFT' 0, 'WONK' 0, 'opsz' 36;
+  font-weight: 640;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+
+/* Ruban vichy (repris de sa story « Tarifs »). */
+.vichy {
+  background-color: rgb(233 220 203 / 0.95);
+  background-image:
+    linear-gradient(90deg, rgb(180 143 108 / 0.5) 50%, transparent 50%),
+    linear-gradient(rgb(180 143 108 / 0.5) 50%, transparent 50%);
+  background-size: 7px 7px;
 }
 
 .lead {

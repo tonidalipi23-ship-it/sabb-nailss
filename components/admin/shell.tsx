@@ -12,7 +12,6 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  MessageSquare,
   Settings,
   Sparkles,
   Tag,
@@ -30,7 +29,6 @@ const NAV = [
   { href: '/admin/disponibilites', label: 'Disponibilités', icon: CalendarOff },
   { href: '/admin/promotions', label: 'Codes promo', icon: Tag },
   { href: '/admin/contenus', label: 'Contenus du site', icon: ImageIcon },
-  { href: '/admin/messages', label: 'Messages', icon: MessageSquare },
   { href: '/admin/statistiques', label: 'Statistiques', icon: ChartColumn },
   { href: '/admin/parametres', label: 'Paramètres', icon: Settings },
 ]

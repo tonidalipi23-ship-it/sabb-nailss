@@ -46,7 +46,7 @@ function LoginForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="w-full max-w-sm rounded-[2rem] bg-perle p-8 shadow-[0_30px_80px_-40px_rgb(74_14_28/0.5)]">
+    <form onSubmit={onSubmit} className="w-full max-w-sm rounded-[2rem] bg-perle p-8 shadow-[0_30px_80px_-40px_rgb(78_69_57/0.5)]">
       <h1 className="font-display text-3xl text-laque" style={{ fontWeight: 400 }}>
         {mode === 'login' ? 'Espace admin' : 'Mot de passe oublié'}
       </h1>

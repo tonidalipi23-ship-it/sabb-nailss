@@ -4,7 +4,8 @@ import { notFound } from 'next/navigation'
 import { CalendarPlus, Check, Clock, CreditCard, MapPin } from 'lucide-react'
 import { clientCancellation, getByToken } from '@/lib/appointments'
 import { isDemo } from '@/lib/env'
-import { capitalize, formatDate, formatDuration, formatPrice, telHref, toLocalTime } from '@/lib/format'
+import { capitalize, formatDate, formatDuration, formatPrice, instagramUrl, telHref, toLocalTime } from '@/lib/format'
+import { houseRules } from '@/lib/rules'
 import { AwaitPayment, CancelBooking } from '@/components/booking/manage-actions'
 import type { AppointmentStatus } from '@/lib/types'
 
@@ -12,8 +13,8 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Mon rendez-vous', robots: { index: false } }
 
 const STATUS: Record<AppointmentStatus, { title: string; text: string }> = {
-  confirmed: { title: 'Rendez-vous confirmé', text: 'Un e-mail récapitulatif vous a été envoyé. Un rappel suivra la veille.' },
-  pending: { title: 'Demande enregistrée', text: 'Le créneau vous est réservé. Vous recevrez un e-mail dès que l’atelier l’aura validé.' },
+  confirmed: { title: 'Rendez-vous confirmé', text: 'Gardez cette page : elle sert à retrouver ou annuler votre rendez-vous.' },
+  pending: { title: 'Demande enregistrée', text: 'Le créneau vous est réservé en attendant la validation. Gardez cette page pour la suivre.' },
   awaiting_payment: { title: 'Acompte en attente', text: 'Le créneau est retenu quelques minutes, le temps de régler l’acompte.' },
   completed: { title: 'Rendez-vous terminé', text: 'Merci pour votre visite. À bientôt pour votre prochaine pose.' },
   cancelled: { title: 'Rendez-vous annulé', text: 'Ce créneau a été libéré.' },
@@ -38,12 +39,14 @@ export default async function ManageBookingPage({ params, searchParams }: PagePr
   const refundNote =
     appt.deposit_status === 'paid' ? (s.deposit_refundable ? 'L’acompte vous sera remboursé.' : 'L’acompte n’est pas remboursable.') : null
   const ok = appt.status === 'confirmed' || appt.status === 'pending'
+  const { reminder, payment } = houseRules(s)
+  const ig = instagramUrl(s.instagram_handle)
 
   return (
-    <div className="mx-auto max-w-3xl px-5 pt-28 pb-24 md:px-8 md:pt-36">
+    <div className="mx-auto max-w-3xl px-5 pt-8 pb-24 md:px-8 md:pt-14">
       <div className="overflow-hidden rounded-[2rem] bg-laque text-lait">
         <div className="relative p-7 sm:p-10">
-          <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(60% 90% at 100% 0%, rgb(158 27 50 / 0.6), transparent 70%)' }} />
+          <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(60% 90% at 100% 0%, rgb(125 106 85 / 0.45), transparent 70%)' }} />
           <div className="relative">
             {ok && (
               <span className="mb-5 grid size-12 place-items-center rounded-full bg-lait text-laque">
@@ -106,6 +109,17 @@ export default async function ManageBookingPage({ params, searchParams }: PagePr
         </Item>
       </dl>
 
+      {ok && (reminder || payment || s.late_policy) && (
+        <ul className="mt-6 space-y-2 rounded-[1.5rem] bg-voile px-6 py-5 text-[0.95rem] font-medium text-laque sm:px-8">
+          {[reminder, s.late_policy, payment].filter(Boolean).map((line) => (
+            <li key={line} className="flex gap-3">
+              <span aria-hidden className="mt-[0.55rem] size-1.5 shrink-0 rounded-full bg-laque" />
+              {line}
+            </li>
+          ))}
+        </ul>
+      )}
+
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         {holdValid && (
           <a href={appt.payment_url!} className="btn-laque">
@@ -127,8 +141,8 @@ export default async function ManageBookingPage({ params, searchParams }: PagePr
 
       {active && !allowed && (
         <p className="mt-6 text-sm text-brume">
-          Le rendez-vous a lieu dans moins de {s.cancellation_deadline_hours} h : pour toute modification, contactez directement l’atelier
-          {s.phone && (
+          Le rendez-vous a lieu dans moins de {s.cancellation_deadline_hours} h : pour toute modification, écrivez directement à {s.brand_name}
+          {s.phone ? (
             <>
               {' '}
               au{' '}
@@ -136,13 +150,21 @@ export default async function ManageBookingPage({ params, searchParams }: PagePr
                 {s.phone}
               </a>
             </>
-          )}
+          ) : ig ? (
+            <>
+              {' '}
+              sur{' '}
+              <a href={ig} target="_blank" rel="noreferrer" className="link-underline text-encre">
+                Instagram
+              </a>
+            </>
+          ) : null}
           .
         </p>
       )}
       {active && allowed && (
         <p className="mt-6 text-sm text-brume">
-          Annulation gratuite jusqu’au {formatDate(new Date(new Date(appt.starts_at).getTime() - s.cancellation_deadline_hours * 3600_000), s.timezone, 'full', s.locale)}.
+          Annulation possible jusqu’au {formatDate(new Date(new Date(appt.starts_at).getTime() - s.cancellation_deadline_hours * 3600_000), s.timezone, 'full', s.locale)}.
           Pour changer d’horaire, annulez puis reprenez un nouveau créneau.
         </p>
       )}

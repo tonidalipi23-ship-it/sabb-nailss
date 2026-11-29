@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { BookingFlow } from '@/components/booking/booking-flow'
 import { getCatalog, getSettings } from '@/lib/data'
+import { houseRules } from '@/lib/rules'
 import { isStripeConfigured } from '@/lib/server-env'
 import { hasServiceKey } from '@/lib/supabase/service'
 
@@ -29,6 +30,8 @@ export default async function ReserverPage({ searchParams }: PageProps<'/reserve
             cancellationHours: s.cancellation_deadline_hours,
             autoConfirm: s.auto_confirm,
             paymentMethods: s.payment_methods,
+            reminder: houseRules(s).reminder,
+            latePolicy: s.late_policy,
             deposit: { enabled: s.deposit_enabled && isStripeConfigured && hasServiceKey, type: s.deposit_type, value: s.deposit_value },
           }}
         />

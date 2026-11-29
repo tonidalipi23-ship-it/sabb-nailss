@@ -83,7 +83,7 @@ export function CategoryForm({ category }: { category?: Category }) {
       <div className="flex items-center gap-3 pb-0.5">
         {category && (
           <label className="flex items-center gap-1.5 text-sm">
-            <input type="checkbox" name="active" defaultChecked={category.active} className="accent-[#4a0e1c]" /> Visible
+            <input type="checkbox" name="active" defaultChecked={category.active} className="accent-laque" /> Visible
           </label>
         )}
         <Submit variant={category ? 'ghost' : 'primary'}>{category ? 'Enregistrer' : 'Ajouter'}</Submit>
@@ -166,7 +166,7 @@ export function OptionForm({ serviceId, option }: { serviceId: string; option?: 
       <div className="flex items-center gap-3 pb-0.5">
         {option && (
           <label className="flex items-center gap-1.5 text-sm">
-            <input type="checkbox" name="active" defaultChecked={option.active} className="accent-[#4a0e1c]" /> Active
+            <input type="checkbox" name="active" defaultChecked={option.active} className="accent-laque" /> Active
           </label>
         )}
         <Submit variant={option ? 'ghost' : 'primary'}>{option ? 'OK' : 'Ajouter'}</Submit>

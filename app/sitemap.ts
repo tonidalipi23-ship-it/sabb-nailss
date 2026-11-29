@@ -2,9 +2,9 @@ import type { MetadataRoute } from 'next'
 import { env } from '@/lib/env'
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return ['', '/prestations', '/reserver', '/galerie', '/a-propos', '/faq', '/contact', '/conditions'].map((path) => ({
-    url: `${env.siteUrl}${path}`,
-    changeFrequency: path === '' || path === '/prestations' ? 'weekly' : 'monthly',
-    priority: path === '' ? 1 : path === '/reserver' || path === '/prestations' ? 0.9 : 0.6,
-  }))
+  return [
+    { url: `${env.siteUrl}/`, changeFrequency: 'weekly', priority: 1 },
+    { url: `${env.siteUrl}/reserver`, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${env.siteUrl}/conditions`, changeFrequency: 'monthly', priority: 0.4 },
+  ]
 }

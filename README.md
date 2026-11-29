@@ -68,7 +68,8 @@ Ouvrez http://localhost:3000. Sans Supabase, le site tourne en **mode aperçu** 
    2. `supabase/migrations/0002_storage_realtime.sql`
    3. `supabase/seed.sql` (données de départ, toutes modifiables ensuite)
    4. `supabase/migrations/0003_public_rpc.sql` (réservation possible avec la seule clé publique)
-   5. `supabase/migrations/0004_push_notifications.sql` (notifications sur le téléphone ; remplacez l’adresse de la fonction si votre projet n’est pas `wihjklzpzckbumtuarrx`)
+   5. `supabase/content-sabb-nailss.sql` (vrais tarifs, règles et réalisations de Sabb_nailss)
+   6. `supabase/migrations/0004_push_notifications.sql` (notifications sur le téléphone ; remplacez l’adresse de la fonction si votre projet n’est pas `wihjklzpzckbumtuarrx`)
 3. **Authentication → Sign In / Providers** : désactivez « Allow new users to sign up » (seule l’administratrice doit pouvoir se connecter).
 4. **Authentication → URL Configuration** :
    - Site URL : `https://sabb-nailss.ch`

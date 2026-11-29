@@ -6,7 +6,7 @@ export default function NotFound() {
       <div>
         <p className="display-xl">Page introuvable</p>
         <p className="lead mx-auto mt-4 max-w-[40ch] text-lait/75">
-          Ce lien n’existe pas ou plus. Si vous cherchiez votre rendez-vous, utilisez le lien reçu par e-mail.
+          Ce lien n’existe pas ou plus.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-4">
           <Link href="/" className="btn-lait">

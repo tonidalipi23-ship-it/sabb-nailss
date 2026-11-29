@@ -17,6 +17,16 @@ const nextConfig: NextConfig = {
       ...(supabaseHost ? [{ protocol: 'https' as const, hostname: supabaseHost, pathname: '/storage/v1/object/public/**' }] : []),
     ],
   },
+  // Le site se limite à une page : les anciennes adresses mènent à la bonne section.
+  async redirects() {
+    return [
+      { source: '/prestations', destination: '/#tarifs', permanent: false },
+      { source: '/galerie', destination: '/#realisations', permanent: false },
+      { source: '/faq', destination: '/#infos', permanent: false },
+      { source: '/a-propos', destination: '/', permanent: false },
+      { source: '/contact', destination: '/', permanent: false },
+    ]
+  },
   async headers() {
     return [
       {
