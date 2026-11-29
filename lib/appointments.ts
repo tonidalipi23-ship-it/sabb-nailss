@@ -19,6 +19,14 @@ export async function getByToken(token: string) {
   return { appt: appt as Appointment, client: clients, settings: { ...DEFAULT_SETTINGS, ...(settings ?? {}) } as Settings }
 }
 
+/** Nombre de photos d'inspiration déjà envoyées pour ce rendez-vous. */
+export async function getInspirationCount(token: string) {
+  if (!UUID.test(token)) return 0
+  const { data, error } = await createDataClient().rpc('inspiration_count', { p_token: token })
+  if (error) console.error('[inspiration_count]', error.message)
+  return typeof data === 'number' ? data : 0
+}
+
 export const ACTIVE_STATUSES = ['pending', 'confirmed'] as const
 
 /** La cliente peut-elle encore annuler elle-même ? */

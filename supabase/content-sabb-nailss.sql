@@ -15,7 +15,7 @@ update public.settings set
   instagram_handle    = 'sabb_nailss',
   payment_methods     = 'Paiement en espèces uniquement. Twint : +5.-',
   cancellation_deadline_hours = 24,
-  booking_terms       = 'Envoyez votre inspiration sur Instagram au plus tard la veille du rendez-vous.' || E'\n' ||
+  booking_terms       = 'Ajoutez votre inspiration (3 photos max) au plus tard la veille du rendez-vous.' || E'\n' ||
                         'Pas de remplissage d''une autre prothésiste : ongles d''ailleurs = dépose + pose complète.' || E'\n' ||
                         '3 ongles cassés = prix d''une pose complète. 5 ongles cassés ou plus = dépose + pose complète.',
   late_policy         = '10 minutes de retard = rendez-vous annulé.',

@@ -13,6 +13,12 @@ await db.exec(`
   create table auth.users (id uuid primary key, email text);
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+  create schema storage;
+  create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+  create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, created_at timestamptz default now());
+  alter table storage.objects enable row level security;
+  create function storage.foldername(name text) returns text[] language sql immutable as
+    $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
 `)
 await db.exec(readFileSync(new URL('../supabase/migrations/0001_schema.sql', import.meta.url), 'utf8'))
 await db.exec(readFileSync(new URL('../supabase/seed.sql', import.meta.url), 'utf8'))
@@ -204,5 +210,34 @@ assert.equal((await all(`select * from push_subscriptions`)).length, 1)
 await db.exec(`reset role`)
 assert.equal((await all(`select * from net.calls`)).length, 3)
 console.log('✓ notifications : réservation et annulation en ligne envoyées, test admin, clés protégées')
+
+// Photos d'inspiration : 3 au maximum, seulement pour un rendez-vous à venir
+await db.exec(readFileSync(new URL('../supabase/migrations/0005_inspirations.sql', import.meta.url), 'utf8'))
+await db.exec(`grant usage on schema storage to anon, authenticated; grant select, insert, delete on storage.objects to anon, authenticated;
+               grant usage on schema public to anon; grant execute on function storage.foldername(text) to anon, authenticated;`)
+const farSlot3 = (await one(`select ($1::date + time '15:00') at time zone 'Europe/Zurich' ts`, [farTuesday])).ts
+await db.exec(`reset test.uid`)
+await db.exec(`set role anon`)
+const pub3 = await one(`select * from create_booking($1, '{}', $2, 'Maya', 'Photo', 'maya@example.com', '+41 79 333 33 33')`, [semi.id, farSlot3])
+const put = (folder, n) => db.query(`insert into storage.objects (bucket_id, name) values ('inspirations', $1)`, [`${folder}/${n}.jpg`])
+for (const n of [1, 2, 3]) await put(pub3.manage_token, n)
+await expectError(put(pub3.manage_token, 4), 'row-level security')
+await expectError(put(crypto.randomUUID(), 1), 'row-level security')
+assert.equal((await all(`select * from storage.objects`)).length, 0)
+assert.equal((await one(`select inspiration_count($1) n`, [pub3.manage_token])).n, 3)
+await db.query(`select cancel_booking($1)`, [pub2.manage_token]).catch(() => {})
+await db.exec(`reset role`)
+// rendez-vous annulé : plus d'envoi possible
+const pub4 = await one(`select manage_token from appointments where id = $1`, [pub2.id])
+await db.exec(`set role anon`)
+await expectError(put(pub4.manage_token, 1), 'row-level security')
+await db.exec(`reset role`)
+// l'admin voit les photos
+await db.exec(`set test.uid = '${adminId}'`)
+await db.exec(`set role authenticated`)
+assert.equal((await all(`select * from storage.objects where bucket_id = 'inspirations'`)).length, 3)
+await db.exec(`reset role`)
+await db.exec(`reset test.uid`)
+console.log('✓ inspiration : 3 photos max, rendez-vous à venir uniquement, visibles par l’admin seule')
 
 console.log('\nTous les tests de la base de données passent.')

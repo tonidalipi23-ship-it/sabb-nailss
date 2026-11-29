@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { CalendarPlus, Check, Clock, CreditCard, MapPin } from 'lucide-react'
-import { clientCancellation, getByToken } from '@/lib/appointments'
+import { CalendarPlus, Check, Clock, CreditCard, ImageIcon, MapPin } from 'lucide-react'
+import { clientCancellation, getByToken, getInspirationCount } from '@/lib/appointments'
+import { InspirationUpload } from '@/components/booking/inspiration-upload'
 import { isDemo } from '@/lib/env'
 import { capitalize, formatDate, formatDuration, formatPrice, instagramUrl, telHref, toLocalTime } from '@/lib/format'
 import { houseRules } from '@/lib/rules'
@@ -39,7 +40,9 @@ export default async function ManageBookingPage({ params, searchParams }: PagePr
   const refundNote =
     appt.deposit_status === 'paid' ? (s.deposit_refundable ? 'L’acompte vous sera remboursé.' : 'L’acompte n’est pas remboursable.') : null
   const ok = appt.status === 'confirmed' || appt.status === 'pending'
-  const { reminder, payment } = houseRules(s)
+  const { payment } = houseRules(s)
+  const photos = ok ? await getInspirationCount(appt.manage_token) : 0
+  const canAddPhotos = ok && photos < 3 && new Date(appt.starts_at) > new Date()
   const ig = instagramUrl(s.instagram_handle)
 
   return (
@@ -109,9 +112,25 @@ export default async function ManageBookingPage({ params, searchParams }: PagePr
         </Item>
       </dl>
 
-      {ok && (reminder || payment || s.late_policy) && (
+      {ok && (
+        <section className="mt-6 rounded-[1.75rem] border border-nude bg-perle p-6 sm:p-8">
+          <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-laque">
+            <ImageIcon className="size-5" aria-hidden /> Votre inspiration
+          </h2>
+          {photos > 0 ? (
+            <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-succes/10 px-3 py-1.5 text-sm font-medium text-succes">
+              <Check className="size-4" /> {photos} photo{photos > 1 ? 's' : ''} reçue{photos > 1 ? 's' : ''}
+            </p>
+          ) : (
+            <p className="mt-1 text-[0.95rem] text-encre/75">Ajoutez jusqu’à 3 photos de la pose que vous voulez, au plus tard la veille.</p>
+          )}
+          {canAddPhotos && <InspirationUpload token={appt.manage_token} remaining={3 - photos} />}
+        </section>
+      )}
+
+      {ok && (payment || s.late_policy) && (
         <ul className="mt-6 space-y-2 rounded-[1.5rem] bg-voile px-6 py-5 text-[0.95rem] font-medium text-laque sm:px-8">
-          {[reminder, s.late_policy, payment].filter(Boolean).map((line) => (
+          {[s.late_policy, s.cancellation_policy, payment].filter(Boolean).map((line) => (
             <li key={line} className="flex gap-3">
               <span aria-hidden className="mt-[0.55rem] size-1.5 shrink-0 rounded-full bg-laque" />
               {line}

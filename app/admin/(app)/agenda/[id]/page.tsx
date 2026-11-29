@@ -27,6 +27,13 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
     .eq('client_id', client.id)
     .in('status', ['completed', 'confirmed'])
 
+  // Photos d'inspiration envoyées par la cliente (espace privé, liens valables 1 h).
+  const bucket = supabase.storage.from('inspirations')
+  const { data: files } = await bucket.list(appt.manage_token, { limit: 3, sortBy: { column: 'created_at', order: 'asc' } })
+  const paths = (files ?? []).filter((f) => f.name && !f.name.startsWith('.')).map((f) => `${appt.manage_token}/${f.name}`)
+  const { data: signed } = paths.length ? await bucket.createSignedUrls(paths, 3600) : { data: [] }
+  const inspirations = (signed ?? []).map((x) => x.signedUrl).filter((u): u is string => Boolean(u))
+
   const money = (c: number) => formatPrice(c, s.currency, s.locale)
   const minutes = Math.round((new Date(appt.ends_at).getTime() - new Date(appt.starts_at).getTime()) / 60000)
   const active = ['pending', 'confirmed'].includes(appt.status)
@@ -57,6 +64,19 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
               </div>
             </Panel>
           )}
+
+          <Panel title="Inspiration" description={inspirations.length ? 'Photos envoyées par la cliente.' : 'La cliente n’a pas encore envoyé de photo.'}>
+            {inspirations.length > 0 && (
+              <div className="grid grid-cols-3 gap-3">
+                {inspirations.map((url, i) => (
+                  <a key={url} href={url} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-2xl bg-voile">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={url} alt={`Inspiration ${i + 1}`} className="size-full object-cover" />
+                  </a>
+                ))}
+              </div>
+            )}
+          </Panel>
 
           <Panel title="Détails">
             <dl className="grid gap-x-6 gap-y-3 text-[0.95rem] sm:grid-cols-2">

@@ -2,9 +2,9 @@ import Link from 'next/link'
 import { DemoStrip } from './demo-strip'
 
 const LINKS = [
+  { href: '/#infos', label: 'Infos' },
   { href: '/#tarifs', label: 'Tarifs' },
   { href: '/#realisations', label: 'Réalisations' },
-  { href: '/#infos', label: 'À savoir' },
 ]
 
 /** En-tête minimal : le logo et un seul bouton, la réservation. */

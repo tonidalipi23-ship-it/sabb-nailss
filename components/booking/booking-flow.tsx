@@ -8,6 +8,8 @@ import { Check, ChevronLeft, CircleAlert, Clock, LoaderCircle } from 'lucide-rea
 import { cn } from '@/lib/cn'
 import { addDays, capitalize, formatDate, formatDuration, formatPrice, toLocalDate, toLocalTime } from '@/lib/format'
 import type { Category, Service } from '@/lib/types'
+import { InspirationPicker } from './inspiration-picker'
+import { uploadInspirations } from '@/lib/inspiration'
 import { Visual } from '@/components/ui/visual'
 import { MonthCalendar, monthBounds, shiftMonth } from './month-calendar'
 
@@ -45,7 +47,6 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
   const [step, setStep] = useState(initial && !(initial.service_options ?? []).length ? 1 : 0)
   const [serviceId, setServiceId] = useState<string | null>(initial?.id ?? null)
   const [optionIds, setOptionIds] = useState<string[]>([])
-  const [category, setCategory] = useState<string>('all')
   const service = services.find((s) => s.id === serviceId) ?? null
   const options = service?.service_options ?? []
   const chosenOptions = options.filter((o) => optionIds.includes(o.id))
@@ -74,6 +75,8 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
 
   // --- Envoi -------------------------------------------------------------------
   const [submitting, setSubmitting] = useState(false)
+  const [inspiration, setInspiration] = useState<File[]>([])
+  const [uploading, setUploading] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [demoDone, setDemoDone] = useState(false)
 
@@ -234,6 +237,12 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
     }).catch(() => null)
     const body = await res?.json().catch(() => null)
 
+    // Rendez-vous enregistré : on envoie ensuite les photos d'inspiration.
+    if (res?.ok && body?.token && body.token !== 'demo' && inspiration.length > 0) {
+      setUploading(true)
+      await uploadInspirations(body.token, inspiration)
+    }
+
     if (res?.ok && body?.paymentUrl) {
       window.location.href = body.paymentUrl
       return
@@ -265,8 +274,11 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
     setSubmitError(body?.error ?? 'La connexion a été interrompue. Vérifiez votre réseau et réessayez.')
   }
 
-  const visible = category === 'all' ? services : services.filter((s) => s.category_id === category)
-  const usedCategories = categories.filter((c) => services.some((s) => s.category_id === c.id))
+  // Prestations rangées par type (Poses, Remplissage…), dans l'ordre de l'admin.
+  const groups = [
+    ...categories.map((c) => ({ id: c.id, name: c.name, items: services.filter((s) => s.category_id === c.id) })),
+    { id: 'autres', name: 'Autres', items: services.filter((s) => !categories.some((c) => c.id === s.category_id)) },
+  ].filter((g) => g.items.length > 0)
   const field = (k: keyof Contact) => ({
     value: contact[k],
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setContact((c) => ({ ...c, [k]: e.target.value })),
@@ -336,27 +348,12 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
             {step === 0 && (
               <div>
                 <h2 className="display-md mb-5">Quelle prestation ?</h2>
-                {usedCategories.length > 1 && (
-                  <div className="scroll-x -mx-5 mb-6 flex gap-2 px-5" role="tablist" aria-label="Catégories">
-                    {[{ id: 'all', name: 'Toutes' }, ...usedCategories].map((c) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={category === c.id}
-                        onClick={() => setCategory(c.id)}
-                        className={cn(
-                          'shrink-0 rounded-full border px-4 py-2 text-sm transition',
-                          category === c.id ? 'border-laque bg-laque text-lait' : 'border-nude bg-perle hover:border-laque',
-                        )}
-                      >
-                        {c.name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <div className="space-y-3" role="radiogroup" aria-label="Prestations">
-                  {visible.map((s) => {
+                <div className="space-y-8" role="radiogroup" aria-label="Prestations">
+                  {groups.map((g) => (
+                  <div key={g.id}>
+                  {groups.length > 1 && <h3 className="mb-3 font-display text-[1.2rem] font-semibold text-laque">{g.name}</h3>}
+                  <div className="space-y-3">
+                  {g.items.map((s) => {
                     const selected = s.id === serviceId
                     return (
                       <div
@@ -451,6 +448,9 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                       </div>
                     )
                   })}
+                  </div>
+                  </div>
+                  ))}
                 </div>
               </div>
             )}
@@ -564,7 +564,15 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                     {err('email')}
                   </div>
                 </div>
-                <label className="mt-5 block">
+                <div className="mt-7">
+                  <p className="field-label">
+                    Votre inspiration <span className="font-normal text-brume">(3 photos max)</span>
+                  </p>
+                  <p className="mb-3 text-sm text-brume">La pose que vous voulez : forme, couleurs, déco.</p>
+                  <InspirationPicker files={inspiration} onChange={setInspiration} />
+                </div>
+
+                <label className="mt-6 block">
                   <span className="field-label">
                     Précisions <span className="font-normal text-brume">(facultatif)</span>
                   </span>
@@ -610,6 +618,7 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                     <Row label="Durée" value={formatDuration(duration)} />
                     <Row label="Cliente" value={`${contact.firstName} ${contact.lastName}`} />
                     <Row label="Contact" value={`${contact.phone}, ${contact.email}`} />
+                    {inspiration.length > 0 && <Row label="Inspiration" value={`${inspiration.length} photo${inspiration.length > 1 ? 's' : ''}`} />}
                     {contact.notes.trim() && <Row label="Précisions" value={contact.notes} />}
                   </dl>
                   <dl className="space-y-2 border-t border-nude bg-lait/60 px-6 py-5">
@@ -634,7 +643,7 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                     : `Rien à payer maintenant.${config.paymentMethods ? ` ${config.paymentMethods.replace(/\.?$/, '.')}` : ''}`}{' '}
                   {config.autoConfirm ? 'Confirmation immédiate.' : 'Votre demande sera validée très vite.'}
                 </p>
-                {config.reminder && <p className="mt-3 rounded-2xl bg-voile px-4 py-3 text-sm font-medium text-laque">{config.reminder}</p>}
+                {config.reminder && inspiration.length === 0 && <p className="mt-3 rounded-2xl bg-voile px-4 py-3 text-sm font-medium text-laque">{config.reminder}</p>}
                 {submitError && (
                   <p id="erreur-envoi" className="mt-5 flex gap-2 rounded-2xl bg-alerte/10 px-4 py-3 text-sm text-alerte" role="alert">
                     <CircleAlert className="mt-0.5 size-4 shrink-0" /> {submitError}
@@ -698,7 +707,7 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
               className="btn-laque shrink-0 px-6 py-3.5 lg:w-full lg:py-4"
             >
               {submitting && <LoaderCircle className="size-4 animate-spin" />}
-              {step === 3 ? (deposit > 0 ? 'Payer l’acompte' : 'Confirmer') : 'Continuer'}
+              {uploading ? 'Envoi des photos…' : step === 3 ? (deposit > 0 ? 'Payer l’acompte' : 'Confirmer') : 'Continuer'}
             </button>
             {step > 0 && (
               <button type="button" onClick={() => setStep(step - 1)} className="mt-3 hidden w-full text-sm text-brume hover:text-laque lg:block">
