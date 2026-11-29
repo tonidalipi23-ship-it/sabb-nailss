@@ -51,7 +51,7 @@ export default async function HomePage() {
   // Les règles importantes, en gros.
   const lateMin = s.late_policy?.match(/(\d+)\s*min/i)?.[1]
   const cashOnly = /esp[eè]ces/i.test(s.payment_methods ?? '')
-  const twint = s.payment_methods?.match(/twint[^.]*/i)?.[0]
+  const twint = s.payment_methods?.match(/twint.*$/i)?.[0]
   const keyRules = [
     lateMin && { big: `${lateMin} min`, small: 'de retard = rendez-vous annulé' },
     { big: `${s.cancellation_deadline_hours} h`, small: 'à l’avance minimum pour annuler' },

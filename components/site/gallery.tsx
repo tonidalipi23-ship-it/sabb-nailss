@@ -33,7 +33,7 @@ export function Gallery({ photos }: { photos: Photo[] }) {
   return (
     <>
       <div className="relative">
-        <ul ref={rail} className="scroll-x -mx-5 flex snap-x snap-mandatory gap-3 px-5 md:-mx-8 md:px-8">
+        <ul ref={rail} className="scroll-x -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 px-5 md:-mx-8 md:scroll-px-8 md:px-8">
           {photos.map((p, i) => (
             <li key={p.id} className="w-[72%] shrink-0 snap-start sm:w-[42%] lg:w-[30%]">
               <button
