@@ -4,9 +4,9 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, ChevronLeft, CircleAlert, Clock, LoaderCircle } from 'lucide-react'
+import { Check, ChevronLeft, CircleAlert, LoaderCircle } from 'lucide-react'
 import { cn } from '@/lib/cn'
-import { capitalize, formatDate, formatDuration, toLocalDate, toLocalTime } from '@/lib/format'
+import { capitalize, formatDate, toLocalDate, toLocalTime } from '@/lib/format'
 import { shortPrice } from '@/lib/rules'
 import { Price } from '@/components/site/price'
 import { Sparkle } from '@/components/site/sparkle'
@@ -55,7 +55,6 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
   const service = services.find((s) => s.id === serviceId) ?? null
   const options = service?.service_options ?? []
   const chosenOptions = options.filter((o) => optionIds.includes(o.id))
-  const duration = (service?.duration_minutes ?? 0) + chosenOptions.reduce((n, o) => n + o.duration_minutes, 0)
   const subtotal = (service?.price_cents ?? 0) + chosenOptions.reduce((n, o) => n + o.price_cents, 0)
 
   // --- Étape 2 : date et heure ------------------------------------------------
@@ -350,7 +349,7 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                           type="button"
                           role="radio"
                           aria-checked={selected}
-                          aria-label={`${s.name}, ${money(s.price_cents)}, ${formatDuration(s.duration_minutes)}`}
+                          aria-label={`${s.name}, ${money(s.price_cents)}`}
                           onClick={() => {
                             if (!selected) {
                               setServiceId(s.id)
@@ -368,9 +367,6 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                           />
                           <span className="min-w-0 flex-1">
                             <span className="block text-[1.08rem] font-medium leading-snug text-encre">{groups.length > 1 ? shortName(s.name) : s.name}</span>
-                            <span className="mt-1 flex items-center gap-1.5 text-[0.9rem] text-brume">
-                              <Clock className="size-3.5" aria-hidden /> {formatDuration(s.duration_minutes)}
-                            </span>
                           </span>
                           <Price
                             value={money(s.price_cents)}
@@ -420,7 +416,6 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                                             <span className="flex-1 text-[0.95rem]">{o.name}</span>
                                             <span className="text-[0.9rem] text-brume tabular-nums">
                                               {o.price_cents > 0 && `+ ${money(o.price_cents)}`}
-                                              {o.duration_minutes > 0 && ` · ${o.duration_minutes} min`}
                                             </span>
                                           </label>
                                         )
@@ -446,7 +441,7 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
               <div>
                 <h2 className="display-md mb-2 text-laque">Quand venez-vous ?</h2>
                 <p className="mb-9 text-[0.98rem] text-brume">
-                  {service.name}, {formatDuration(duration)}. Touchez un horaire libre.
+                  {service.name}. Touchez un horaire libre.
                 </p>
                 {slotError && (
                   <p className="mb-6 flex gap-2 rounded-2xl bg-alerte/10 px-4 py-3 text-sm text-alerte" role="alert">
@@ -601,15 +596,14 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                     <div>
                       <p className="legende text-[1.05rem] text-lait/70">{capitalize(formatDate(slot, tz, 'day', config.locale))}</p>
                       <p className="display-md chiffres mt-1 text-[1.9rem]">
-                        {toLocalTime(slot, tz)} <span className="text-lait/60">→ {toLocalTime(new Date(new Date(slot).getTime() + duration * 60000), tz)}</span>
+                        {toLocalTime(slot, tz)}
                       </p>
                     </div>
                   </div>
                   <dl className="divide-y divide-nude px-6 text-[0.97rem]">
                     <Row label="Prestation" value={service.name} />
                     {chosenOptions.length > 0 && <Row label="Options" value={chosenOptions.map((o) => o.name).join(', ')} />}
-                    <Row label="Durée" value={formatDuration(duration)} />
-                    <Row label="Cliente" value={`${contact.firstName} ${contact.lastName}`} />
+                                        <Row label="Cliente" value={`${contact.firstName} ${contact.lastName}`} />
                     <Row label="Contact" value={`${contact.phone}, ${contact.email}`} />
                     {inspiration.length > 0 && <Row label="Inspiration" value={`${inspiration.length} photo${inspiration.length > 1 ? 's' : ''}`} />}
                     {contact.notes.trim() && <Row label="Précisions" value={contact.notes} />}
@@ -664,8 +658,7 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                 )}
                 <p className="mt-4 text-[1.2rem] font-medium leading-snug text-laque">{service.name}</p>
                 {chosenOptions.length > 0 && <p className="mt-1 text-sm text-encre/75">+ {chosenOptions.map((o) => o.name).join(', ')}</p>}
-                <p className="mt-1 text-sm text-brume">{formatDuration(duration)}</p>
-                <AnimatePresence initial={false}>
+                                <AnimatePresence initial={false}>
                   {slot && (
                     <motion.p
                       key={slot}
@@ -706,7 +699,7 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                 <>
                   <p className="truncate text-[0.92rem] font-medium">{slot ? capitalize(formatDate(slot, tz, 'full', config.locale)) : service.name}</p>
                   <p className="text-sm text-brume tabular-nums">
-                    {money(total)} · {formatDuration(duration)}
+                    {money(total)}
                   </p>
                 </>
               ) : (

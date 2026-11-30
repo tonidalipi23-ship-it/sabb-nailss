@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { CalendarPlus, Check, Clock, CreditCard, ImageIcon, MapPin } from 'lucide-react'
+import { CalendarPlus, Check, CreditCard, ImageIcon, MapPin } from 'lucide-react'
 import { clientCancellation, getByToken, getInspirationCount } from '@/lib/appointments'
 import { InspirationUpload } from '@/components/booking/inspiration-upload'
 import { isDemo } from '@/lib/env'
-import { capitalize, formatDate, formatDuration, instagramUrl, telHref, toLocalTime } from '@/lib/format'
+import { capitalize, formatDate, instagramUrl, telHref, toLocalTime } from '@/lib/format'
 import { houseRules, shortPrice } from '@/lib/rules'
 import { Sparkle } from '@/components/site/sparkle'
 import { AwaitPayment, CancelBooking } from '@/components/booking/manage-actions'
@@ -32,7 +32,6 @@ export default async function ManageBookingPage({ params, searchParams }: PagePr
   const { appt, client, settings: s } = found
 
   const money = (c: number) => shortPrice(c, s.currency, s.locale)
-  const minutes = Math.round((new Date(appt.ends_at).getTime() - new Date(appt.starts_at).getTime()) / 60000)
   const { active, allowed } = clientCancellation(appt, s)
   const isNew = query.nouveau === '1'
   const paid = query.paiement === 'ok'
@@ -65,7 +64,6 @@ export default async function ManageBookingPage({ params, searchParams }: PagePr
               <p className="legende text-[1.15rem] text-lait/70">{capitalize(formatDate(appt.starts_at, s.timezone, 'long', s.locale))}</p>
               <p className="display-xl chiffres mt-1 text-[clamp(2.6rem,10vw,4rem)]">
                 {toLocalTime(appt.starts_at, s.timezone)}
-                <span className="text-lait/45"> – {toLocalTime(appt.ends_at, s.timezone)}</span>
               </p>
             </div>
           </div>
@@ -76,11 +74,6 @@ export default async function ManageBookingPage({ params, searchParams }: PagePr
         <Item label="Prestation">
           {appt.service_name}
           {appt.options.length > 0 && <span className="block text-sm text-brume">+ {appt.options.map((o) => o.name).join(', ')}</span>}
-        </Item>
-        <Item label="Durée">
-          <span className="inline-flex items-center gap-1.5">
-            <Clock className="size-4 text-brume" /> {formatDuration(minutes)}
-          </span>
         </Item>
         <Item label="Total">
           {money(appt.total_cents)}

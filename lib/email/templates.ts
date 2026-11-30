@@ -37,7 +37,8 @@ function details({ appt, client, settings: s }: Ctx, withClient = false) {
     ['Prestation', esc(appt.service_name)],
     ...(appt.options.length ? [['Options', esc(appt.options.map((o) => o.name).join(', '))] as [string, string]] : []),
     ['Date', capitalize(formatDate(appt.starts_at, s.timezone, 'long', s.locale))],
-    ['Heure', `${toLocalTime(appt.starts_at, s.timezone)} (durée ${formatDuration(minutes)})`],
+    // La durée n'est indiquée qu'à l'atelier, pas aux clientes.
+    ['Heure', withClient ? `${toLocalTime(appt.starts_at, s.timezone)} (durée ${formatDuration(minutes)})` : toLocalTime(appt.starts_at, s.timezone)],
     ...(appt.discount_cents ? [['Remise', `− ${money(appt.discount_cents)}${appt.promo_code ? ` (${esc(appt.promo_code)})` : ''}`] as [string, string]] : []),
     ['Total', money(appt.total_cents)],
     ...(appt.deposit_cents
