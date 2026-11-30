@@ -5,8 +5,9 @@ import { CalendarPlus, Check, Clock, CreditCard, ImageIcon, MapPin } from 'lucid
 import { clientCancellation, getByToken, getInspirationCount } from '@/lib/appointments'
 import { InspirationUpload } from '@/components/booking/inspiration-upload'
 import { isDemo } from '@/lib/env'
-import { capitalize, formatDate, formatDuration, formatPrice, instagramUrl, telHref, toLocalTime } from '@/lib/format'
-import { houseRules } from '@/lib/rules'
+import { capitalize, formatDate, formatDuration, instagramUrl, telHref, toLocalTime } from '@/lib/format'
+import { houseRules, shortPrice } from '@/lib/rules'
+import { Sparkle } from '@/components/site/sparkle'
 import { AwaitPayment, CancelBooking } from '@/components/booking/manage-actions'
 import type { AppointmentStatus } from '@/lib/types'
 
@@ -30,7 +31,7 @@ export default async function ManageBookingPage({ params, searchParams }: PagePr
   if (!found) notFound()
   const { appt, client, settings: s } = found
 
-  const money = (c: number) => formatPrice(c, s.currency, s.locale)
+  const money = (c: number) => shortPrice(c, s.currency, s.locale)
   const minutes = Math.round((new Date(appt.ends_at).getTime() - new Date(appt.starts_at).getTime()) / 60000)
   const { active, allowed } = clientCancellation(appt, s)
   const isNew = query.nouveau === '1'
@@ -47,12 +48,13 @@ export default async function ManageBookingPage({ params, searchParams }: PagePr
 
   return (
     <div className="mx-auto max-w-3xl px-5 pt-8 pb-24 md:px-8 md:pt-14">
-      <div className="overflow-hidden rounded-[2rem] bg-laque text-lait">
+      <div className="devoile overflow-hidden rounded-[2rem] bg-laque-deep text-lait">
         <div className="relative p-7 sm:p-10">
-          <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(60% 90% at 100% 0%, rgb(239 207 198 / 0.35), transparent 70%)' }} />
+          <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full border border-or/25" />
+          <div aria-hidden className="pointer-events-none absolute -top-10 -right-36 size-72 rounded-full border border-or/15" />
           <div className="relative">
             {ok && (
-              <span className="mb-5 grid size-12 place-items-center rounded-full bg-lait text-laque">
+              <span className="mb-6 grid size-12 place-items-center rounded-full bg-lait/10 text-or ring-1 ring-or/40">
                 <Check className="size-6" />
               </span>
             )}
@@ -60,8 +62,8 @@ export default async function ManageBookingPage({ params, searchParams }: PagePr
             <p className="lead mt-3 max-w-[48ch] text-lait/75">{status.text}</p>
             {appt.status === 'awaiting_payment' && paid && <AwaitPayment />}
             <div className="mt-8 border-t border-lait/15 pt-6">
-              <p className="text-lait/70">{capitalize(formatDate(appt.starts_at, s.timezone, 'long', s.locale))}</p>
-              <p className="display-xl mt-1 text-[clamp(2.6rem,10vw,4rem)]">
+              <p className="legende text-[1.15rem] text-lait/70">{capitalize(formatDate(appt.starts_at, s.timezone, 'long', s.locale))}</p>
+              <p className="display-xl chiffres mt-1 text-[clamp(2.6rem,10vw,4rem)]">
                 {toLocalTime(appt.starts_at, s.timezone)}
                 <span className="text-lait/45"> – {toLocalTime(appt.ends_at, s.timezone)}</span>
               </p>
@@ -70,7 +72,7 @@ export default async function ManageBookingPage({ params, searchParams }: PagePr
         </div>
       </div>
 
-      <dl className="mt-8 divide-y divide-nude rounded-[1.75rem] bg-perle px-6 sm:px-8">
+      <dl className="mt-8 divide-y divide-nude rounded-[1.75rem] bg-perle px-6 ring-1 ring-nude sm:px-8">
         <Item label="Prestation">
           {appt.service_name}
           {appt.options.length > 0 && <span className="block text-sm text-brume">+ {appt.options.map((o) => o.name).join(', ')}</span>}
@@ -114,8 +116,8 @@ export default async function ManageBookingPage({ params, searchParams }: PagePr
 
       {ok && (
         <section className="mt-6 rounded-[1.75rem] border border-nude bg-perle p-6 sm:p-8">
-          <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-laque">
-            <ImageIcon className="size-5" aria-hidden /> Votre inspiration
+          <h2 className="flex items-center gap-2.5 font-display text-[1.6rem] leading-tight text-laque" style={{ fontWeight: 500 }}>
+            <ImageIcon className="size-5 text-or" aria-hidden /> Votre inspiration
           </h2>
           {photos > 0 ? (
             <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-succes/10 px-3 py-1.5 text-sm font-medium text-succes">
@@ -129,10 +131,10 @@ export default async function ManageBookingPage({ params, searchParams }: PagePr
       )}
 
       {ok && (payment || s.late_policy) && (
-        <ul className="mt-6 space-y-2 rounded-[1.5rem] bg-voile px-6 py-5 text-[0.95rem] font-medium text-laque sm:px-8">
+        <ul className="mt-6 space-y-2.5 rounded-[1.5rem] bg-voile px-6 py-5 text-[0.97rem] text-laque sm:px-8">
           {[s.late_policy, s.cancellation_policy, payment].filter(Boolean).map((line) => (
             <li key={line} className="flex gap-3">
-              <span aria-hidden className="mt-[0.55rem] size-1.5 shrink-0 rounded-full bg-laque" />
+              <Sparkle className="mt-[0.45rem] size-2.5 shrink-0 text-or" />
               {line}
             </li>
           ))}

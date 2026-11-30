@@ -145,7 +145,8 @@ await db.exec(`reset role`)
 console.log('✓ RLS : données privées invisibles, réservation contrôlée par la fonction')
 
 // Parcours complet avec la seule clé publique : réserver, consulter, annuler
-const { d: farTuesday } = await one(`select to_char(d, 'YYYY-MM-DD') d from generate_series(current_date + 7, current_date + 14, '1 day') d where extract(dow from d) = 2 limit 1`)
+// Le mardi suivant celui des tests précédents (sinon, un lundi, les deux tombaient le même jour).
+const { d: farTuesday } = await one(`select to_char($1::date + 7, 'YYYY-MM-DD') d`, [tuesday])
 const farSlot = (await one(`select ($1::date + time '10:00') at time zone 'Europe/Zurich' ts`, [farTuesday])).ts
 await db.exec(`set role anon`)
 const pub = await one(`select * from create_booking($1, '{}', $2, 'Nora', 'Public', 'nora@example.com', '+41 79 555 55 55')`, [semi.id, farSlot])

@@ -6,7 +6,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, ChevronLeft, CircleAlert, Clock, LoaderCircle } from 'lucide-react'
 import { cn } from '@/lib/cn'
-import { addDays, capitalize, formatDate, formatDuration, formatPrice, toLocalDate, toLocalTime } from '@/lib/format'
+import { capitalize, formatDate, formatDuration, toLocalDate, toLocalTime } from '@/lib/format'
+import { shortPrice } from '@/lib/rules'
+import { Price } from '@/components/site/price'
+import { Sparkle } from '@/components/site/sparkle'
 import type { Category, Service } from '@/lib/types'
 import { InspirationPicker } from './inspiration-picker'
 import { uploadInspirations } from '@/lib/inspiration'
@@ -35,10 +38,13 @@ const STORAGE_KEY = 'sabb-nailss:coordonnees'
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 const ease = [0.22, 1, 0.36, 1] as const
 
+// Sous le titre « Poses complètes », « Pose complète XS-S-M » devient « XS-S-M ».
+const shortName = (name: string) => name.replace(/^(pose complète|remplissage)\s+/i, '')
+
 export function BookingFlow({ categories, services, initialSlug, config }: Props) {
   const router = useRouter()
   const tz = config.timezone
-  const money = (c: number) => formatPrice(c, config.currency, config.locale)
+  const money = (c: number) => shortPrice(c, config.currency, config.locale)
 
   // --- Étape 1 : prestation ------------------------------------------------
   const initial = services.find((s) => s.slug === initialSlug)
@@ -257,8 +263,8 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
 
   if (demoDone) {
     return (
-      <div className="mx-auto max-w-xl rounded-[2rem] bg-perle p-8 text-center">
-        <span className="mx-auto grid size-14 place-items-center rounded-full bg-laque text-lait">
+      <div className="mx-auto max-w-xl rounded-[2rem] bg-perle p-8 text-center ring-1 ring-nude md:p-12">
+        <span className="mx-auto grid size-16 place-items-center rounded-full bg-laque text-or">
           <Check className="size-7" />
         </span>
         <h2 className="display-md mt-6">Réservation simulée</h2>
@@ -277,7 +283,7 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
     <div className="grid gap-10 lg:grid-cols-[1fr_22rem] lg:gap-14">
       <div className="min-w-0 pb-36 lg:pb-0">
         {/* Étapes */}
-        <ol className="mb-10 grid grid-cols-4 gap-2" aria-label="Étapes de réservation">
+        <ol className="mb-10 grid grid-cols-4 gap-2.5" aria-label="Étapes de réservation">
           {STEPS.map((label, i) => {
             const done = i < step
             return (
@@ -289,17 +295,22 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                   className="group w-full text-left disabled:cursor-default"
                   aria-current={i === step ? 'step' : undefined}
                 >
-                  <span className={cn('block h-1 rounded-full transition-colors duration-500', i <= step ? 'bg-laque' : 'bg-nude')} />
-                  <span className={cn('mt-2 hidden text-xs sm:block', i === step ? 'font-semibold text-laque' : 'text-brume', done && 'group-hover:text-laque')}>
-                    {i + 1}. {label}
+                  <span className="block h-[3px] overflow-hidden rounded-full bg-nude">
+                    <span
+                      className="block h-full origin-left rounded-full bg-laque transition-transform duration-700 ease-[var(--ease-gel)]"
+                      style={{ transform: `scaleX(${i <= step ? 1 : 0})` }}
+                    />
+                  </span>
+                  <span className={cn('mt-2.5 hidden items-baseline gap-1.5 text-[0.82rem] sm:flex', i === step ? 'font-medium text-laque' : 'text-brume', done && 'group-hover:text-laque')}>
+                    <span className="font-display italic text-[0.95rem]">{i + 1}</span> {label}
                   </span>
                 </button>
               </li>
             )
           })}
         </ol>
-        <p className="-mt-6 mb-8 text-sm text-brume sm:hidden">
-          Étape {step + 1} sur 4 : <span className="font-semibold text-laque">{STEPS[step]}</span>
+        <p className="-mt-6 mb-8 text-[0.92rem] text-brume sm:hidden">
+          Étape {step + 1} sur 4 : <span className="font-medium text-laque">{STEPS[step]}</span>
         </p>
 
         <AnimatePresence mode="wait" initial={false}>
@@ -312,11 +323,16 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
           >
             {step === 0 && (
               <div>
-                <h2 className="display-md mb-5">Quelle prestation ?</h2>
-                <div className="space-y-8" role="radiogroup" aria-label="Prestations">
+                <h2 className="display-md mb-7 text-laque">Quelle prestation ?</h2>
+                <div className="space-y-10" role="radiogroup" aria-label="Prestations">
                   {groups.map((g) => (
                   <div key={g.id}>
-                  {groups.length > 1 && <h3 className="mb-3 font-display text-[1.2rem] font-semibold text-laque">{g.name}</h3>}
+                  {groups.length > 1 && (
+                    <h3 className="legende mb-4 flex items-center gap-4 text-[1.15rem] text-brume">
+                      {g.name}
+                      <span aria-hidden className="h-px flex-1 bg-nude" />
+                    </h3>
+                  )}
                   <div className="space-y-3">
                   {g.items.map((s) => {
                     const selected = s.id === serviceId
@@ -324,14 +340,17 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                       <div
                         key={s.id}
                         className={cn(
-                          'rounded-[1.5rem] border bg-perle transition duration-300',
-                          selected ? 'border-laque shadow-[0_14px_36px_-18px_rgb(69_51_44/0.5)]' : 'border-transparent hover:border-nude',
+                          'rounded-[1.5rem] border bg-perle transition duration-500 ease-[var(--ease-gel)]',
+                          selected
+                            ? 'border-laque shadow-[var(--shadow-flottant)]'
+                            : 'border-nude/70 hover:-translate-y-0.5 hover:border-or/50 hover:shadow-[0_18px_40px_-28px_rgb(42_30_25/0.45)]',
                         )}
                       >
                         <button
                           type="button"
                           role="radio"
                           aria-checked={selected}
+                          aria-label={`${s.name}, ${money(s.price_cents)}, ${formatDuration(s.duration_minutes)}`}
                           onClick={() => {
                             if (!selected) {
                               setServiceId(s.id)
@@ -345,23 +364,26 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                             finish={s.finish}
                             nail={!s.image_url}
                             sizes="64px"
-                            className={s.image_url ? 'size-14 shrink-0 rounded-xl' : 'h-12 w-8 shrink-0'}
+                            className={s.image_url ? 'size-16 shrink-0 rounded-[1rem]' : 'h-12 w-8 shrink-0'}
                           />
                           <span className="min-w-0 flex-1">
-                            <span className="block text-[1.05rem] font-semibold leading-snug">{s.name}</span>
-                            <span className="mt-0.5 flex items-center gap-1.5 text-sm text-brume">
+                            <span className="block text-[1.08rem] font-medium leading-snug text-encre">{groups.length > 1 ? shortName(s.name) : s.name}</span>
+                            <span className="mt-1 flex items-center gap-1.5 text-[0.9rem] text-brume">
                               <Clock className="size-3.5" aria-hidden /> {formatDuration(s.duration_minutes)}
                             </span>
                           </span>
-                          <span className="shrink-0 font-semibold tabular-nums">{money(s.price_cents)}</span>
+                          <Price
+                            value={money(s.price_cents)}
+                            className="shrink-0 font-display text-[1.45rem] leading-none font-semibold text-laque tabular-nums [font-variation-settings:'opsz'_18]"
+                          />
                           <span
                             className={cn(
-                              'grid size-6 shrink-0 place-items-center rounded-full border transition',
-                              selected ? 'border-laque bg-laque text-lait' : 'border-nude',
+                              'grid size-6 shrink-0 place-items-center rounded-full border transition duration-300',
+                              selected ? 'scale-110 border-laque bg-laque text-or' : 'border-nude',
                             )}
                             aria-hidden
                           >
-                            {selected && <Check className="size-3.5" />}
+                            {selected && <Check className="size-3.5" strokeWidth={2.5} />}
                           </span>
                         </button>
                         <AnimatePresence initial={false}>
@@ -377,7 +399,7 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                                 {s.description && <p className="text-[0.95rem] text-encre/80">{s.description}</p>}
                                 {options.length > 0 && (
                                   <fieldset className="mt-4">
-                                    <legend className="mb-2 text-sm font-semibold">Options</legend>
+                                    <legend className="legende mb-2.5 text-[1.02rem] text-brume">Envie d’un supplément ?</legend>
                                     <div className="space-y-2">
                                       {options.map((o) => {
                                         const on = optionIds.includes(o.id)
@@ -386,7 +408,7 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                                             key={o.id}
                                             className={cn(
                                               'flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 transition',
-                                              on ? 'border-laque bg-lait' : 'border-nude hover:border-laque/50',
+                                              on ? 'border-laque bg-lait' : 'border-nude hover:border-or/60',
                                             )}
                                           >
                                             <input
@@ -396,7 +418,7 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                                               className="size-4 accent-laque"
                                             />
                                             <span className="flex-1 text-[0.95rem]">{o.name}</span>
-                                            <span className="text-sm text-brume tabular-nums">
+                                            <span className="text-[0.9rem] text-brume tabular-nums">
                                               {o.price_cents > 0 && `+ ${money(o.price_cents)}`}
                                               {o.duration_minutes > 0 && ` · ${o.duration_minutes} min`}
                                             </span>
@@ -422,8 +444,8 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
 
             {step === 1 && service && (
               <div>
-                <h2 className="display-md mb-1">Quand venez-vous ?</h2>
-                <p className="mb-7 text-sm text-brume">
+                <h2 className="display-md mb-2 text-laque">Quand venez-vous ?</h2>
+                <p className="mb-9 text-[0.98rem] text-brume">
                   {service.name}, {formatDuration(duration)}. Touchez un horaire libre.
                 </p>
                 {slotError && (
@@ -436,7 +458,7 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                     <div className="space-y-6">
                       {Array.from({ length: 2 }, (_, i) => (
                         <div key={i}>
-                          <span className="mb-3 block h-7 w-52 animate-pulse rounded-lg bg-voile" />
+                          <span className="mb-4 block h-9 w-60 animate-pulse rounded-lg bg-voile" />
                           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                             {Array.from({ length: 4 }, (_, j) => (
                               <span key={j} className="h-14 animate-pulse rounded-2xl bg-voile" />
@@ -447,17 +469,27 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                     </div>
                   )}
                   {board?.length === 0 && !slotError && (
-                    <p className="rounded-[1.5rem] bg-voile px-5 py-8 text-center text-encre/80">
-                      Aucun horaire disponible pour le moment. Revenez bientôt : de nouveaux horaires sont ajoutés régulièrement.
-                    </p>
+                    <div className="rounded-[1.75rem] bg-voile px-6 py-12 text-center">
+                      <Sparkle className="mx-auto size-5 text-or" />
+                      <p className="mt-4 font-display text-[1.6rem] leading-tight text-laque">Aucun horaire libre pour l’instant</p>
+                      <p className="mx-auto mt-2 max-w-[34ch] text-encre/75">De nouveaux horaires sont ajoutés régulièrement. Revenez bientôt.</p>
+                    </div>
                   )}
-                  <div className="space-y-8">
-                    {byDay.map(([d, list]) => (
-                      <section key={d}>
-                        <h3 className="mb-3 font-display text-[1.45rem] leading-tight font-semibold text-laque">
+                  <div className="space-y-10">
+                    {byDay.map(([d, list], di) => (
+                      <motion.section
+                        key={d}
+                        initial={{ opacity: 0, y: 14 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.5, ease, delay: di * 0.07 }}
+                      >
+                        <h3
+                          className="mb-4 font-display text-[1.75rem] leading-[1.05] text-laque md:text-[2.1rem]"
+                          style={{ fontVariationSettings: "'opsz' 36", fontWeight: 500 }}
+                        >
                           {capitalize(formatDate(`${d}T12:00:00Z`, 'UTC', 'day', config.locale))}
                         </h3>
-                        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
                           {list.map((b) => {
                             const chosen = slot === b.starts_at
                             return (
@@ -469,18 +501,22 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                                 aria-pressed={chosen}
                                 aria-label={`${toLocalTime(b.starts_at, tz)}${b.available ? '' : ', déjà pris'}`}
                                 className={cn(
-                                  'flex h-14 flex-col items-center justify-center rounded-2xl border text-[1.05rem] font-semibold tabular-nums transition duration-200',
-                                  !b.available && 'cursor-not-allowed border-transparent bg-nude/40 text-brume/70',
-                                  b.available && (chosen ? 'border-laque bg-laque text-lait shadow-[0_10px_24px_-12px_rgb(69_51_44/0.7)]' : 'border-nude bg-perle hover:border-laque'),
+                                  'relative flex h-[3.75rem] flex-col items-center justify-center rounded-2xl border text-[1.1rem] font-medium tabular-nums transition duration-300 ease-[var(--ease-gel)] active:scale-[0.96]',
+                                  !b.available && 'cursor-not-allowed border-transparent bg-nude/35 text-brume/60',
+                                  b.available &&
+                                    (chosen
+                                      ? 'border-laque bg-laque text-lait shadow-[0_14px_30px_-14px_rgb(42_30_25/0.75)]'
+                                      : 'border-nude bg-perle hover:-translate-y-0.5 hover:border-laque'),
                                 )}
                               >
-                                {toLocalTime(b.starts_at, tz)}
-                                {!b.available && <span className="text-[0.68rem] font-medium">Pris</span>}
+                                <span className={cn(!b.available && 'line-through decoration-brume/40')}>{toLocalTime(b.starts_at, tz)}</span>
+                                {!b.available && <span className="text-[0.7rem] font-normal no-underline">Pris</span>}
+                                {chosen && <Sparkle className="absolute top-1.5 right-2 size-2.5 text-or" />}
                               </button>
                             )
                           })}
                         </div>
-                      </section>
+                      </motion.section>
                     ))}
                   </div>
                 </div>
@@ -489,7 +525,7 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
 
             {step === 2 && (
               <div className="max-w-2xl">
-                <h2 className="display-md mb-6">Vos coordonnées</h2>
+                <h2 className="display-md mb-7 text-laque">Vos coordonnées</h2>
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div>
                     <label className="block">
@@ -520,7 +556,7 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                     {err('email')}
                   </div>
                 </div>
-                <div className="mt-7">
+                <div className="mt-8 rounded-[1.5rem] border border-nude bg-perle p-5 sm:p-6">
                   <p className="field-label">
                     Votre inspiration <span className="font-normal text-brume">(3 photos max)</span>
                   </p>
@@ -541,7 +577,7 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                   />
                 </label>
 
-                <label className="mt-6 flex cursor-pointer gap-3 rounded-2xl bg-perle p-4">
+                <label className="mt-6 flex cursor-pointer gap-3 rounded-2xl border border-nude bg-perle p-4 transition hover:border-or/60">
                   <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-1 size-4 shrink-0 accent-laque" />
                   <span className="text-[0.95rem]">
                     J’accepte les{' '}
@@ -557,13 +593,14 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
 
             {step === 3 && service && slot && (
               <div className="max-w-2xl">
-                <h2 className="display-md mb-6">Vérifiez et confirmez</h2>
-                <div className="overflow-hidden rounded-[1.75rem] bg-perle">
-                  <div className="flex items-center gap-4 bg-laque p-6 text-lait">
+                <h2 className="display-md mb-7 text-laque">Vérifiez et confirmez</h2>
+                <div className="overflow-hidden rounded-[1.75rem] bg-perle ring-1 ring-nude">
+                  <div className="relative flex items-center gap-4 bg-laque-deep p-6 text-lait sm:p-7">
+                    <Sparkle className="absolute top-5 right-6 size-3.5 text-or" />
                     <Visual src={service.image_url} finish={service.finish} nail={!service.image_url} sizes="64px" className={service.image_url ? 'size-14 rounded-xl' : 'h-14 w-9'} />
                     <div>
-                      <p className="text-sm text-lait/70">{capitalize(formatDate(slot, tz, 'day', config.locale))}</p>
-                      <p className="display-md text-[1.6rem]">
+                      <p className="legende text-[1.05rem] text-lait/70">{capitalize(formatDate(slot, tz, 'day', config.locale))}</p>
+                      <p className="display-md chiffres mt-1 text-[1.9rem]">
                         {toLocalTime(slot, tz)} <span className="text-lait/60">→ {toLocalTime(new Date(new Date(slot).getTime() + duration * 60000), tz)}</span>
                       </p>
                     </div>
@@ -577,7 +614,7 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                     {inspiration.length > 0 && <Row label="Inspiration" value={`${inspiration.length} photo${inspiration.length > 1 ? 's' : ''}`} />}
                     {contact.notes.trim() && <Row label="Précisions" value={contact.notes} />}
                   </dl>
-                  <dl className="space-y-2 border-t border-nude bg-lait/60 px-6 py-5">
+                  <dl className="space-y-2 border-t border-nude bg-voile/50 px-6 py-5">
                     {promo && (
                       <>
                         <Line label="Sous-total" value={money(subtotal)} />
@@ -599,7 +636,11 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
                     : `Rien à payer maintenant.${config.paymentMethods ? ` ${config.paymentMethods.replace(/\.?$/, '.')}` : ''}`}{' '}
                   {config.autoConfirm ? 'Confirmation immédiate.' : 'Votre demande sera validée très vite.'}
                 </p>
-                {config.reminder && inspiration.length === 0 && <p className="mt-3 rounded-2xl bg-voile px-4 py-3 text-sm font-medium text-laque">{config.reminder}</p>}
+                {config.reminder && inspiration.length === 0 && (
+                  <p className="mt-4 flex gap-3 rounded-2xl bg-voile px-4 py-3.5 text-[0.95rem] text-laque">
+                    <Sparkle className="mt-1.5 size-3 shrink-0 text-or" /> {config.reminder}
+                  </p>
+                )}
                 {submitError && (
                   <p id="erreur-envoi" className="mt-5 flex gap-2 rounded-2xl bg-alerte/10 px-4 py-3 text-sm text-alerte" role="alert">
                     <CircleAlert className="mt-0.5 size-4 shrink-0" /> {submitError}
@@ -612,24 +653,40 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
       </div>
 
       {/* Récapitulatif : barre fixe sur mobile, colonne collante sur ordinateur */}
-      <aside className="fixed inset-x-0 bottom-0 z-30 border-t border-nude bg-lait/95 px-4 pt-3 pb-[max(0.9rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:static lg:border-0 lg:bg-transparent lg:p-0">
-        <div className="lg:sticky lg:top-28 lg:rounded-[1.75rem] lg:bg-perle lg:p-6">
+      <aside className="fixed inset-x-0 bottom-0 z-30 border-t border-nude bg-lait/95 px-4 pt-3 pb-[max(0.9rem,env(safe-area-inset-bottom))] shadow-[0_-18px_40px_-30px_rgb(42_30_25/0.5)] backdrop-blur-xl lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+        <div className="lg:sticky lg:top-28 lg:overflow-hidden lg:rounded-[1.75rem] lg:bg-perle lg:p-6 lg:ring-1 lg:ring-nude">
           <div className="hidden lg:block">
-            <p className="text-sm text-brume">Votre rendez-vous</p>
+            <p className="legende text-[1.05rem] text-brume">Votre rendez-vous</p>
             {service ? (
               <>
-                <p className="mt-2 text-lg font-semibold leading-snug">{service.name}</p>
+                {service.image_url && (
+                  <Visual src={service.image_url} finish={service.finish} sizes="320px" className="mt-4 aspect-[16/9] w-full rounded-[1.1rem]" />
+                )}
+                <p className="mt-4 text-[1.2rem] font-medium leading-snug text-laque">{service.name}</p>
                 {chosenOptions.length > 0 && <p className="mt-1 text-sm text-encre/75">+ {chosenOptions.map((o) => o.name).join(', ')}</p>}
                 <p className="mt-1 text-sm text-brume">{formatDuration(duration)}</p>
-                {slot && <p className="mt-4 font-semibold">{capitalize(formatDate(slot, tz, 'full', config.locale))}</p>}
+                <AnimatePresence initial={false}>
+                  {slot && (
+                    <motion.p
+                      key={slot}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.35, ease }}
+                      className="mt-4 rounded-xl bg-voile px-3.5 py-2.5 font-medium text-laque"
+                    >
+                      {capitalize(formatDate(slot, tz, 'full', config.locale))}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
                 <div className="mt-5 flex items-baseline justify-between border-t border-nude pt-4">
                   <span className="text-brume">Total</span>
-                  <span className="text-xl font-semibold tabular-nums">{money(total)}</span>
+                  <Price value={money(total)} className="font-display text-[1.9rem] leading-none font-semibold text-laque tabular-nums [font-variation-settings:'opsz'_18]" />
                 </div>
                 {deposit > 0 && <p className="mt-1 text-right text-sm text-brume">dont {money(deposit)} d’acompte en ligne</p>}
               </>
             ) : (
-              <p className="mt-2 text-encre/70">Choisissez une prestation pour commencer.</p>
+              <p className="mt-3 text-encre/70">Choisissez une prestation pour commencer.</p>
             )}
           </div>
 
@@ -647,7 +704,7 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
             <div className="min-w-0 flex-1 lg:hidden">
               {service ? (
                 <>
-                  <p className="truncate text-sm font-semibold">{slot ? capitalize(formatDate(slot, tz, 'full', config.locale)) : service.name}</p>
+                  <p className="truncate text-[0.92rem] font-medium">{slot ? capitalize(formatDate(slot, tz, 'full', config.locale)) : service.name}</p>
                   <p className="text-sm text-brume tabular-nums">
                     {money(total)} · {formatDuration(duration)}
                   </p>
@@ -660,7 +717,7 @@ export function BookingFlow({ categories, services, initialSlug, config }: Props
               type="button"
               onClick={next}
               disabled={!canContinue || submitting}
-              className="btn-laque shrink-0 px-6 py-3.5 lg:w-full lg:py-4"
+              className="btn-laque shrink-0 px-6 py-3.5 disabled:shadow-none lg:w-full lg:py-4"
             >
               {submitting && <LoaderCircle className="size-4 animate-spin" />}
               {uploading ? 'Envoi des photos…' : step === 3 ? (deposit > 0 ? 'Payer l’acompte' : 'Confirmer') : 'Continuer'}
@@ -688,9 +745,11 @@ function Row({ label, value }: { label: string; value: string }) {
 
 function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div className={cn('flex justify-between gap-4', strong ? 'text-lg font-semibold' : 'text-sm text-encre/80')}>
+    <div className={cn('flex items-baseline justify-between gap-4', strong ? 'text-lg font-medium text-laque' : 'text-sm text-encre/80')}>
       <dt>{label}</dt>
-      <dd className="tabular-nums">{value}</dd>
+      <dd className="tabular-nums">
+        {strong ? <Price value={value} className="font-display text-[1.7rem] leading-none font-semibold [font-variation-settings:'opsz'_18]" /> : value}
+      </dd>
     </div>
   )
 }

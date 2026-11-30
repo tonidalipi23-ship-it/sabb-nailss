@@ -52,8 +52,8 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <h1 className="display-md text-laque">Bonjour</h1>
-      <p className="mt-1 text-brume">{capitalize(new Intl.DateTimeFormat(s.locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: tz }).format(new Date()))}</p>
+      <h1 className="display-lg text-laque">Bonjour</h1>
+      <p className="legende mt-2 text-[1.1rem] text-brume">{capitalize(new Intl.DateTimeFormat(s.locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: tz }).format(new Date()))}</p>
 
       <div className="mt-6 empty:hidden">
         <PushSetup variant="banner" />
@@ -81,10 +81,12 @@ export default async function DashboardPage() {
       {/* À accepter */}
       {pending.length > 0 && (
         <section className="mt-10">
-          <h2 className="mb-3 font-display text-[1.3rem] font-semibold text-laque">À accepter</h2>
+          <h2 className="mb-4 flex items-center gap-3 font-display text-[1.6rem] text-laque" style={{ fontWeight: 500 }}>
+            À accepter <span className="rounded-full bg-or px-2.5 py-0.5 font-sans text-sm font-semibold text-laque-deep">{pending.length}</span>
+          </h2>
           <ul className="space-y-3">
             {pending.map((a) => (
-              <li key={a.id} className="rounded-[1.25rem] bg-perle p-4 ring-1 ring-cerise/30">
+              <li key={a.id} className="rounded-[1.25rem] bg-perle p-4 ring-1 ring-or/45 sm:p-5">
                 <Link href={`/admin/agenda/${a.id}`} className="block">
                   <p className="text-lg font-semibold">{name(a)}</p>
                   <p className="text-encre/75">
@@ -105,19 +107,23 @@ export default async function DashboardPage() {
 
       {/* Prochains rendez-vous */}
       <section className="mt-10">
-        <h2 className="mb-3 font-display text-[1.3rem] font-semibold text-laque">Prochains rendez-vous</h2>
+        <h2 className="mb-4 font-display text-[1.6rem] text-laque" style={{ fontWeight: 500 }}>
+          Prochains rendez-vous
+        </h2>
         {confirmed.length === 0 ? (
           <p className="rounded-[1.25rem] border border-dashed border-nude px-5 py-8 text-center text-brume">Aucun rendez-vous dans les 2 prochaines semaines.</p>
         ) : (
           <div className="space-y-6">
             {Object.entries(byDay).map(([d, rows]) => (
               <div key={d}>
-                <p className="mb-2 text-sm font-semibold text-brume">{dayTitle(d)}</p>
+                <p className="legende mb-2 text-[1.05rem] text-brume">{dayTitle(d)}</p>
                 <ul className="space-y-2">
                   {rows.map((a) => (
                     <li key={a.id}>
                       <Link href={`/admin/agenda/${a.id}`} className="flex items-center gap-4 rounded-[1.25rem] bg-perle px-4 py-3.5 ring-1 ring-nude/80 transition hover:ring-laque/40">
-                        <span className="w-14 shrink-0 font-display text-[1.35rem] font-semibold tabular-nums text-laque">{toLocalTime(a.starts_at, tz)}</span>
+                        <span className="w-16 shrink-0 font-display text-[1.5rem] leading-none font-semibold tabular-nums text-laque [font-variation-settings:'opsz'_18]">
+                          {toLocalTime(a.starts_at, tz)}
+                        </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-semibold">{name(a)}</span>
                           <span className="block truncate text-sm text-encre/70">{a.service_name}</span>

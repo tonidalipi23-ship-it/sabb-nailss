@@ -33,7 +33,16 @@ export async function GET(req: NextRequest) {
     const duration =
       svc.duration_minutes +
       (svc.service_options ?? []).filter((o) => optionIds.includes(o.id)).reduce((n, o) => n + o.duration_minutes, 0)
-    if (board) return NextResponse.json({ board: [] }, { headers: noStore })
+    if (board) {
+      const out: { starts_at: string; available: boolean }[] = []
+      for (let i = 1; i <= 3; i++) {
+        for (const [j, t] of ['10:30', '12:40', '14:15', '16:00'].entries()) {
+          const d = new Date(Date.now() + i * 86400_000).toISOString().slice(0, 10)
+          out.push({ starts_at: new Date(`${d}T${t}:00+01:00`).toISOString(), available: (i + j) % 3 !== 0 })
+        }
+      }
+      return NextResponse.json({ board: out }, { headers: noStore })
+    }
     return NextResponse.json(
       date ? { slots: demoSlots(date, duration, DEFAULT_SETTINGS) } : { days: demoDays(from!, to!, duration, DEFAULT_SETTINGS) },
       { headers: noStore },

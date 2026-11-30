@@ -5,7 +5,7 @@ import type { Appointment, Client, Settings } from '@/lib/types'
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-const C = { laque: '#4e4539', lait: '#f7f6f2', perle: '#fdfcf9', encre: '#2b241e', brume: '#6f6458', nude: '#e3dcd2' }
+const C = { laque: '#2a1e19', lait: '#f7f2ec', perle: '#fffcf8', encre: '#2a1e19', brume: '#74635a', nude: '#e3d6cb' }
 
 export type Ctx = { appt: Appointment; client: Client; settings: Settings }
 

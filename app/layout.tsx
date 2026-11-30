@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
-import '@fontsource-variable/fraunces/full.css'
-import '@fontsource-variable/figtree/index.css'
+import '@fontsource-variable/bodoni-moda/opsz.css'
+import '@fontsource-variable/bodoni-moda/opsz-italic.css'
+import '@fontsource-variable/jost/index.css'
 import './globals.css'
 import { getSettings } from '@/lib/data'
 import { env } from '@/lib/env'
@@ -19,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#fbf6f2',
+  themeColor: '#f7f2ec',
   width: 'device-width',
   initialScale: 1,
 }

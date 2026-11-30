@@ -3,6 +3,8 @@ import { Banknote } from 'lucide-react'
 import { getSettings } from '@/lib/data'
 import { instagramUrl } from '@/lib/format'
 import { houseRules } from '@/lib/rules'
+import { Sparkle } from '@/components/site/sparkle'
+import { Reveal } from '@/components/site/reveal'
 
 export const revalidate = 60
 export const metadata: Metadata = { title: 'Conditions' }
@@ -13,22 +15,26 @@ export default async function ConditionsPage() {
   const ig = instagramUrl(s.instagram_handle)
   return (
     <div className="mx-auto max-w-3xl px-5 pt-10 pb-24 md:px-8 md:pt-16">
-      <h1 className="display-lg text-laque">Conditions</h1>
-      <ul className="mt-8 space-y-4">
-        {rules.map((r) => (
-          <li key={r} className="flex gap-3 text-encre/85">
-            <span aria-hidden className="mt-[0.6rem] size-1.5 shrink-0 rounded-full bg-laque" />
+      <h1 className="display-lg monte text-laque">Conditions</h1>
+      <p className="legende monte mt-3 text-[1.1rem] text-brume" style={{ animationDelay: '0.1s' }}>
+        À lire avant votre rendez-vous.
+      </p>
+      <ul className="mt-10 border-t border-nude">
+        {rules.map((r, i) => (
+          <li key={r} className="monte flex gap-4 border-b border-nude py-5 text-[1.05rem] text-encre/85" style={{ animationDelay: `${0.15 + i * 0.06}s` }}>
+            <Sparkle className="mt-[0.45rem] size-3 shrink-0 text-or" />
             {r}
           </li>
         ))}
       </ul>
       {payment && (
-        <p className="mt-8 flex items-start gap-3 rounded-2xl bg-voile px-5 py-4 font-medium text-laque">
-          <Banknote className="mt-0.5 size-5 shrink-0" aria-hidden /> {payment}
+        <p className="mt-8 flex items-start gap-3 rounded-[1.25rem] bg-laque-deep px-5 py-5 text-lait sm:px-6">
+          <Banknote className="mt-0.5 size-5 shrink-0 text-or" aria-hidden /> {payment}
         </p>
       )}
 
-      <h2 id="confidentialite" className="display-md mt-14 scroll-mt-24 text-laque">
+      <Reveal>
+      <h2 id="confidentialite" className="display-md mt-16 scroll-mt-24 text-laque">
         Vos données
       </h2>
       <div className="prose-texte mt-4 text-encre/80">
@@ -51,6 +57,7 @@ export default async function ConditionsPage() {
           .
         </p>
       </div>
+      </Reveal>
     </div>
   )
 }

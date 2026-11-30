@@ -2,7 +2,9 @@
 
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
-import { LoaderCircle } from 'lucide-react'
+import Link from 'next/link'
+import { ArrowLeft, LoaderCircle } from 'lucide-react'
+import { Sparkle } from '@/components/site/sparkle'
 import { getBrowserClient } from '@/lib/supabase/browser'
 
 function LoginForm() {
@@ -46,14 +48,12 @@ function LoginForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="w-full max-w-sm rounded-[2rem] bg-perle p-8 shadow-[0_30px_80px_-40px_rgb(69_51_44/0.5)]">
-      <h1 className="font-display text-3xl text-laque" style={{ fontWeight: 400 }}>
-        {mode === 'login' ? 'Espace admin' : 'Mot de passe oublié'}
-      </h1>
-      <p className="mt-1 text-sm text-brume">
+    <form onSubmit={onSubmit} className="w-full max-w-sm">
+      <h2 className="display-md text-laque">{mode === 'login' ? 'Connexion' : 'Mot de passe oublié'}</h2>
+      <p className="mt-2 text-[0.98rem] text-brume">
         {mode === 'login' ? 'Connectez-vous pour gérer vos rendez-vous.' : 'Recevez un lien par e-mail pour en choisir un nouveau.'}
       </p>
-      <label className="mt-6 block">
+      <label className="mt-8 block">
         <span className="field-label">E-mail</span>
         <input name="email" type="email" required autoComplete="email" className="field" />
       </label>
@@ -68,7 +68,7 @@ function LoginForm() {
           {message.text}
         </p>
       )}
-      <button type="submit" disabled={loading} className="btn-laque mt-6 w-full">
+      <button type="submit" disabled={loading} className="btn-laque mt-7 w-full py-4">
         {loading && <LoaderCircle className="size-4 animate-spin" />}
         {mode === 'login' ? 'Se connecter' : 'Envoyer le lien'}
       </button>
@@ -88,10 +88,24 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <main className="grid min-h-[100svh] place-items-center bg-lait px-5">
-      <Suspense>
-        <LoginForm />
-      </Suspense>
+    <main className="grid min-h-[100svh] bg-lait md:grid-cols-[1.05fr_1fr]">
+      <div className="relative flex flex-col justify-between overflow-hidden bg-laque-deep px-6 pt-8 pb-10 text-lait md:px-14 md:py-14">
+        <Link href="/" className="flex w-fit items-center gap-2 text-[0.95rem] text-lait/60 transition hover:text-lait">
+          <ArrowLeft className="size-4" /> Retour au site
+        </Link>
+        <div className="mt-14 md:mt-0">
+          <Sparkle className="size-4 text-or" />
+          <h1 className="display-lg mt-5">Espace pro</h1>
+          <p className="legende mt-3 max-w-[26ch] text-[1.1rem] text-lait/65">Vos rendez-vous, vos horaires et vos notifications.</p>
+        </div>
+        <div aria-hidden className="absolute -right-24 -bottom-24 hidden size-80 rounded-full border border-or/25 md:block" />
+        <div aria-hidden className="absolute -right-10 -bottom-40 hidden size-80 rounded-full border border-or/15 md:block" />
+      </div>
+      <div className="grid place-items-center px-6 py-12 md:px-14">
+        <Suspense>
+          <LoginForm />
+        </Suspense>
+      </div>
     </main>
   )
 }
